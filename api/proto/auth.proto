@@ -1,0 +1,54 @@
+syntax = "proto3";
+
+package quorumkv.v1;
+
+import "common.proto";
+
+option go_package = "quorumkv/internal/grpcapi/pb";
+
+message CreateTokenRequest {
+  RequestMeta meta = 1;
+  repeated string namespaces = 2;
+  repeated string permissions = 3;
+  int64 ttl_seconds = 4;
+}
+
+message CreateTokenResponse {
+  string token_id = 1;
+  string token_value = 2;
+  LeaderHint leader_hint = 3;
+}
+
+message ListTokensRequest {
+  RequestMeta meta = 1;
+}
+
+message TokenInfo {
+  string token_id = 1;
+  bool enabled = 2;
+  int64 expires_unix_nano = 3;
+  repeated string namespaces = 4;
+  repeated string permissions = 5;
+  int64 created_unix_nano = 6;
+  int64 revoked_unix_nano = 7;
+}
+
+message ListTokensResponse {
+  repeated TokenInfo tokens = 1;
+}
+
+message RevokeTokenRequest {
+  RequestMeta meta = 1;
+  string token_id = 2;
+}
+
+message RevokeTokenResponse {
+  bool revoked = 1;
+  LeaderHint leader_hint = 2;
+}
+
+service AuthService {
+  rpc CreateToken(CreateTokenRequest) returns (CreateTokenResponse);
+  rpc ListTokens(ListTokensRequest) returns (ListTokensResponse);
+  rpc RevokeToken(RevokeTokenRequest) returns (RevokeTokenResponse);
+}

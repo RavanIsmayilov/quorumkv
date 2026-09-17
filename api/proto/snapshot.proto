@@ -1,0 +1,64 @@
+syntax = "proto3";
+
+package quorumkv.v1;
+
+import "common.proto";
+
+option go_package = "quorumkv/internal/grpcapi/pb";
+
+message SnapshotInfo {
+  string id = 1;
+  uint64 last_index = 2;
+  uint64 last_term = 3;
+  uint64 global_revision = 4;
+  int64 created_unix_nano = 5;
+  int64 size_bytes = 6;
+  string checksum_sha256 = 7;
+  uint32 schema_version = 8;
+}
+
+message CreateSnapshotRequest {
+  RequestMeta meta = 1;
+}
+
+message CreateSnapshotResponse {
+  SnapshotInfo info = 1;
+  LeaderHint leader_hint = 2;
+}
+
+message ListSnapshotsRequest {
+  RequestMeta meta = 1;
+}
+
+message ListSnapshotsResponse {
+  repeated SnapshotInfo snapshots = 1;
+}
+
+message VerifySnapshotRequest {
+  RequestMeta meta = 1;
+  string id = 2;
+}
+
+message VerifySnapshotResponse {
+  bool valid = 1;
+  string detail = 2;
+}
+
+message SnapshotStatusRequest {
+  RequestMeta meta = 1;
+}
+
+message SnapshotStatusResponse {
+  bool in_progress = 1;
+  SnapshotInfo last_completed = 2;
+  int64 threshold = 3;
+  int64 interval_seconds = 4;
+  int32 retention_count = 5;
+}
+
+service SnapshotService {
+  rpc CreateSnapshot(CreateSnapshotRequest) returns (CreateSnapshotResponse);
+  rpc ListSnapshots(ListSnapshotsRequest) returns (ListSnapshotsResponse);
+  rpc VerifySnapshot(VerifySnapshotRequest) returns (VerifySnapshotResponse);
+  rpc SnapshotStatus(SnapshotStatusRequest) returns (SnapshotStatusResponse);
+}

@@ -1,0 +1,42 @@
+syntax = "proto3";
+
+package quorumkv.v1;
+
+option go_package = "quorumkv/internal/grpcapi/pb";
+
+message RequestMeta {
+  string request_id = 1;
+  string idempotency_key = 2;
+  int64 deadline_unix_nano = 3;
+}
+
+message RecordMetadata {
+  string namespace = 1;
+  bytes key = 2;
+  uint64 revision = 3;
+  uint64 create_revision = 4;
+  uint64 mod_revision = 5;
+  int64 expire_at_unix_nano = 6;
+  string content_type = 7;
+  bool tombstone = 8;
+}
+
+message LeaderHint {
+  bool not_leader = 1;
+  string leader_id = 2;
+  string leader_client_address = 3;
+}
+
+enum ConsistencyMode {
+  CONSISTENCY_MODE_UNSPECIFIED = 0;
+  CONSISTENCY_MODE_LINEARIZABLE = 1;
+  CONSISTENCY_MODE_STALE = 2;
+  CONSISTENCY_MODE_BOUNDED_STALENESS = 3;
+}
+
+message ReadStatus {
+  ConsistencyMode consistency = 1;
+  bool stale = 2;
+  uint64 applied_index = 3;
+  uint64 observed_revision = 4;
+}

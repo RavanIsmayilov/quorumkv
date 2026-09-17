@@ -1,0 +1,253 @@
+syntax = "proto3";
+
+package quorumkv.v1;
+
+import "common.proto";
+
+option go_package = "quorumkv/internal/grpcapi/pb";
+
+enum CasCondition {
+  CAS_CONDITION_UNSPECIFIED = 0;
+  CAS_CONDITION_NOT_EXISTS = 1;
+  CAS_CONDITION_VALUE_HASH = 2;
+  CAS_CONDITION_MOD_REVISION = 3;
+  CAS_CONDITION_VALUE_EQUALS = 4;
+}
+
+message PutRequest {
+  RequestMeta meta = 1;
+  string namespace = 2;
+  bytes key = 3;
+  bytes value = 4;
+  string content_type = 5;
+  int64 ttl_seconds = 6;
+  bool return_previous = 7;
+  uint32 read_consistency = 8;
+}
+
+message PutResponse {
+  RecordMetadata metadata = 1;
+  RecordMetadata previous = 2;
+  LeaderHint leader_hint = 3;
+}
+
+message GetRequest {
+  RequestMeta meta = 1;
+  string namespace = 2;
+  bytes key = 3;
+  ConsistencyMode consistency = 4;
+  uint32 max_staleness_ms = 5;
+}
+
+message GetResponse {
+  bool found = 1;
+  bytes value = 2;
+  RecordMetadata metadata = 3;
+  ReadStatus status = 4;
+  LeaderHint leader_hint = 5;
+}
+
+message DeleteRequest {
+  RequestMeta meta = 1;
+  string namespace = 2;
+  bytes key = 3;
+  bool return_previous = 4;
+}
+
+message DeleteResponse {
+  bool existed = 1;
+  RecordMetadata previous = 2;
+  LeaderHint leader_hint = 3;
+}
+
+message ExistsRequest {
+  RequestMeta meta = 1;
+  string namespace = 2;
+  bytes key = 3;
+  ConsistencyMode consistency = 4;
+}
+
+message ExistsResponse {
+  bool exists = 1;
+  ReadStatus status = 2;
+}
+
+message ListRequest {
+  RequestMeta meta = 1;
+  string namespace = 2;
+  bytes prefix = 3;
+  int32 limit = 4;
+  bytes start_after = 5;
+  ConsistencyMode consistency = 6;
+}
+
+message ListResponse {
+  repeated RecordMetadata items = 1;
+  repeated bytes values = 2;
+  bool truncated = 3;
+  ReadStatus status = 4;
+}
+
+message BatchGetRequest {
+  RequestMeta meta = 1;
+  string namespace = 2;
+  repeated bytes keys = 3;
+  ConsistencyMode consistency = 4;
+}
+
+message BatchGetResponse {
+  repeated GetResponse items = 1;
+  ReadStatus status = 2;
+}
+
+message MutationOp {
+  enum Type {
+    TYPE_UNSPECIFIED = 0;
+    TYPE_PUT = 1;
+    TYPE_DELETE = 2;
+  }
+  Type type = 1;
+  bytes key = 2;
+  bytes value = 3;
+  string content_type = 4;
+  int64 ttl_seconds = 5;
+}
+
+message BatchMutateRequest {
+  RequestMeta meta = 1;
+  string namespace = 2;
+  repeated MutationOp ops = 3;
+}
+
+message BatchMutateResponse {
+  repeated RecordMetadata results = 1;
+  uint64 transaction_revision = 2;
+  LeaderHint leader_hint = 3;
+}
+
+message CompareAndSwapRequest {
+  RequestMeta meta = 1;
+  string namespace = 2;
+  bytes key = 3;
+  CasCondition condition = 4;
+  bytes expected_value = 5;
+  string expected_value_hash = 6;
+  uint64 expected_mod_revision = 7;
+  bytes new_value = 8;
+  string content_type = 9;
+  int64 ttl_seconds = 10;
+}
+
+message CompareAndSwapResponse {
+  bool succeeded = 1;
+  RecordMetadata current = 2;
+  uint64 new_revision = 3;
+  LeaderHint leader_hint = 4;
+}
+
+message CompareAndDeleteRequest {
+  RequestMeta meta = 1;
+  string namespace = 2;
+  bytes key = 3;
+  CasCondition condition = 4;
+  bytes expected_value = 5;
+  string expected_value_hash = 6;
+  uint64 expected_mod_revision = 7;
+}
+
+message CompareAndDeleteResponse {
+  bool succeeded = 1;
+  RecordMetadata current = 2;
+  LeaderHint leader_hint = 3;
+}
+
+message IncrementRequest {
+  RequestMeta meta = 1;
+  string namespace = 2;
+  bytes key = 3;
+  int64 delta = 4;
+  int64 ttl_seconds = 5;
+}
+
+message IncrementResponse {
+  int64 value = 1;
+  RecordMetadata metadata = 2;
+  LeaderHint leader_hint = 3;
+}
+
+enum TtlOperation {
+  TTL_OPERATION_UNSPECIFIED = 0;
+  TTL_OPERATION_SET = 1;
+  TTL_OPERATION_UPDATE = 2;
+  TTL_OPERATION_REMOVE = 3;
+  TTL_OPERATION_GET = 4;
+}
+
+message TtlRequest {
+  RequestMeta meta = 1;
+  string namespace = 2;
+  bytes key = 3;
+  TtlOperation operation = 4;
+  int64 ttl_seconds = 5;
+}
+
+message TtlResponse {
+  bool has_ttl = 1;
+  int64 remaining_seconds = 2;
+  RecordMetadata metadata = 3;
+  LeaderHint leader_hint = 4;
+}
+
+enum WatchEventType {
+  WATCH_EVENT_TYPE_UNSPECIFIED = 0;
+  WATCH_EVENT_TYPE_PUT = 1;
+  WATCH_EVENT_TYPE_DELETE = 2;
+  WATCH_EVENT_TYPE_EXPIRE = 3;
+  WATCH_EVENT_TYPE_INCREMENT = 4;
+  WATCH_EVENT_TYPE_BATCH = 5;
+}
+
+message WatchRequest {
+  RequestMeta meta = 1;
+  string namespace = 2;
+  bytes key = 3;
+  bytes prefix = 4;
+  bool whole_namespace = 5;
+  uint64 start_revision = 6;
+  bool with_values = 7;
+  bool with_previous_value = 8;
+}
+
+message WatchEvent {
+  string namespace = 1;
+  bytes key = 2;
+  WatchEventType type = 3;
+  uint64 revision = 4;
+  uint64 transaction_revision = 5;
+  bytes value = 6;
+  bytes previous_value = 7;
+  int64 expire_at_unix_nano = 8;
+}
+
+message WatchResponse {
+  oneof payload {
+    WatchEvent event = 1;
+    uint64 compacted_revision = 2;
+    bool bookmark = 3;
+  }
+}
+
+service KeyValueService {
+  rpc Put(PutRequest) returns (PutResponse);
+  rpc Get(GetRequest) returns (GetResponse);
+  rpc Delete(DeleteRequest) returns (DeleteResponse);
+  rpc Exists(ExistsRequest) returns (ExistsResponse);
+  rpc List(ListRequest) returns (ListResponse);
+  rpc BatchGet(BatchGetRequest) returns (BatchGetResponse);
+  rpc BatchMutate(BatchMutateRequest) returns (BatchMutateResponse);
+  rpc CompareAndSwap(CompareAndSwapRequest) returns (CompareAndSwapResponse);
+  rpc CompareAndDelete(CompareAndDeleteRequest) returns (CompareAndDeleteResponse);
+  rpc Increment(IncrementRequest) returns (IncrementResponse);
+  rpc TTL(TtlRequest) returns (TtlResponse);
+  rpc Watch(WatchRequest) returns (stream WatchResponse);
+}

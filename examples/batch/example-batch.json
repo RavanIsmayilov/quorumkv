@@ -1,0 +1,5 @@
+[
+  { "type": "put", "key": "user:1001", "value": "{\"name\":\"Ada Lovelace\"}", "content_type": "application/json" },
+  { "type": "put", "key": "user:1002", "value": "{\"name\":\"Alan Turing\"}", "content_type": "application/json", "ttl_seconds": 3600 },
+  { "type": "delete", "key": "user:0999" }
+]

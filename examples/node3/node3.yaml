@@ -1,0 +1,72 @@
+node_id: node3
+cluster_id: quorumkv-local
+data_dir: ./examples/node3/data
+
+client_address: 127.0.0.1:9301
+admin_address: 127.0.0.1:9302
+raft_address: 127.0.0.1:9303
+metrics_address: 127.0.0.1:9304
+
+bootstrap:
+  enabled: false
+  peers: []
+
+raft_timeouts:
+  heartbeat_timeout: 1s
+  election_timeout: 1s
+  commit_timeout: 50ms
+  leader_lease_timeout: 500ms
+  apply_timeout: 5s
+
+snapshot:
+  threshold: 8192
+  interval: 2m
+  retention_count: 3
+  trailing_logs: 10240
+
+read_consistency:
+  default: linearizable
+  bounded_staleness_limit: 5s
+
+storage_limits:
+  max_key_size: 1024
+  max_value_size: 1048576
+  max_batch_ops: 256
+  max_batch_bytes: 4194304
+  max_namespace_len: 128
+  max_watch_backlog: 4096
+  max_database_size: 34359738368
+
+namespace_limits:
+  default_namespace: default
+  max_keys_per_namespace: 10000000
+  max_bytes_per_namespace: 17179869184
+
+ttl:
+  scan_interval: 1s
+  batch_size: 256
+  clock_skew_tolerance: 2s
+
+watch:
+  retained_events: 10000
+  client_buffer: 256
+
+auth:
+  enabled: true
+  bootstrap_token_file: ./examples/node3/data/bootstrap-token.txt
+  token_ttl_default: 0
+
+client_tls:
+  enabled: false
+
+admin_tls:
+  enabled: false
+
+raft_tls:
+  enabled: false
+
+log_level: info
+shutdown_timeout: 15s
+max_message_size: 16777216
+reflection_enabled_dev_only: true
+leadership_transfer_on_shutdown: true

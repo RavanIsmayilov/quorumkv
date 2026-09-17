@@ -1,0 +1,8 @@
+servers: 127.0.0.1:9101,127.0.0.1:9201,127.0.0.1:9301
+admin_servers: 127.0.0.1:9102,127.0.0.1:9202,127.0.0.1:9302
+token_file: ./examples/node1/data/bootstrap-token.txt
+timeout: 10s
+output: json
+tls_ca: ""
+tls_skip_verify: false
+namespace: default

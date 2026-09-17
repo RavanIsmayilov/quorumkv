@@ -1,0 +1,79 @@
+syntax = "proto3";
+
+package quorumkv.v1;
+
+import "common.proto";
+
+option go_package = "quorumkv/internal/grpcapi/pb";
+
+message NamespaceQuota {
+  int64 max_keys = 1;
+  int64 max_bytes = 2;
+  int64 max_key_size = 3;
+  int64 max_value_size = 4;
+}
+
+message NamespaceInfo {
+  string name = 1;
+  NamespaceQuota quota = 2;
+  int64 key_count = 3;
+  int64 stored_bytes = 4;
+  uint64 create_revision = 5;
+}
+
+message CreateNamespaceRequest {
+  RequestMeta meta = 1;
+  string name = 2;
+  NamespaceQuota quota = 3;
+}
+
+message CreateNamespaceResponse {
+  NamespaceInfo info = 1;
+  LeaderHint leader_hint = 2;
+}
+
+message GetNamespaceRequest {
+  RequestMeta meta = 1;
+  string name = 2;
+}
+
+message GetNamespaceResponse {
+  NamespaceInfo info = 1;
+}
+
+message ListNamespacesRequest {
+  RequestMeta meta = 1;
+}
+
+message ListNamespacesResponse {
+  repeated NamespaceInfo namespaces = 1;
+}
+
+message DeleteNamespaceRequest {
+  RequestMeta meta = 1;
+  string name = 2;
+  bool force = 3;
+  bool confirm = 4;
+}
+
+message DeleteNamespaceResponse {
+  bool deleted = 1;
+  LeaderHint leader_hint = 2;
+}
+
+message NamespaceStatsRequest {
+  RequestMeta meta = 1;
+  string name = 2;
+}
+
+message NamespaceStatsResponse {
+  NamespaceInfo info = 1;
+}
+
+service NamespaceService {
+  rpc CreateNamespace(CreateNamespaceRequest) returns (CreateNamespaceResponse);
+  rpc GetNamespace(GetNamespaceRequest) returns (GetNamespaceResponse);
+  rpc ListNamespaces(ListNamespacesRequest) returns (ListNamespacesResponse);
+  rpc DeleteNamespace(DeleteNamespaceRequest) returns (DeleteNamespaceResponse);
+  rpc NamespaceStats(NamespaceStatsRequest) returns (NamespaceStatsResponse);
+}

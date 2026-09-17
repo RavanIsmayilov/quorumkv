@@ -1,0 +1,24 @@
+{
+  "namespace": "billing",
+  "export_unix_nano": 1765900000000000000,
+  "records": [
+    {
+      "key": "aW52b2ljZTo1NTUx",
+      "value": "eyJhbW91bnRfY2VudHMiOjE5OTksImN1cnJlbmN5IjoiVVNEIn0=",
+      "revision": 4821,
+      "create_revision": 4801,
+      "mod_revision": 4821,
+      "content_type": "application/json"
+    },
+    {
+      "key": "aW52b2ljZTo1NTUy",
+      "value": "eyJhbW91bnRfY2VudHMiOjQyMDAsImN1cnJlbmN5IjoiVVNEIn0=",
+      "revision": 4822,
+      "create_revision": 4822,
+      "mod_revision": 4822,
+      "expire_at_unix_nano": 1767109600000000000,
+      "content_type": "application/json"
+    }
+  ],
+  "checksum_sha256": "replace-with-the-checksum-computed-by-quorumkvctl-export"
+}

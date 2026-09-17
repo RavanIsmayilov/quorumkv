@@ -1,0 +1,30 @@
+namespaces:
+  - name: default
+    quota:
+      max_keys: 10000000
+      max_bytes: 17179869184
+    permissions:
+      description: Shared namespace used when a request omits an explicit namespace.
+
+  - name: billing
+    quota:
+      max_keys: 500000
+      max_bytes: 2147483648
+      max_key_size: 256
+      max_value_size: 65536
+    permissions:
+      description: Restricted namespace; tokens must list "billing" explicitly in their allowed namespaces.
+
+  - name: sessions
+    quota:
+      max_keys: 2000000
+      max_bytes: 1073741824
+    permissions:
+      description: High churn namespace for TTL-backed session tokens; short default TTLs expected.
+
+  - name: analytics-readonly
+    quota:
+      max_keys: 5000000
+      max_bytes: 8589934592
+    permissions:
+      description: Namespace written only by an ingestion service token with "write"; other tokens are issued "read" and "watch" only.
