@@ -212,6 +212,7 @@ func (n *Node) onLeaderChange(leaderObs raft.LeaderObservation) {
 }
 
 func (n *Node) Raft() *raft.Raft                   { return n.raftNode }
+func (n *Node) RaftStore() *raftstore.Store        { return n.raftStore }
 func (n *Node) DB() *bolt.DB                       { return n.db }
 func (n *Node) Config() *config.Config             { return n.cfg }
 func (n *Node) Cluster() *cluster.Service          { return n.clusterService }

@@ -8,6 +8,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"quorumkv/internal/client"
 	"quorumkv/internal/grpcapi/pb"
 )
 
@@ -23,7 +24,7 @@ func newSnapshotCreateCommand(opts *options) *cobra.Command {
 		Short: "Take a snapshot now",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			resp, err := call(cmd.Context(), opts, opts.adminServers, snapshotStub, func(ctx context.Context, snapshots pb.SnapshotServiceClient) (*pb.CreateSnapshotResponse, error) {
+			resp, err := call(cmd.Context(), opts, opts.adminServers, (*client.Client).Snapshot, func(ctx context.Context, snapshots pb.SnapshotServiceClient) (*pb.CreateSnapshotResponse, error) {
 				return snapshots.CreateSnapshot(ctx, &pb.CreateSnapshotRequest{})
 			})
 			if err != nil {
@@ -40,7 +41,7 @@ func newSnapshotListCommand(opts *options) *cobra.Command {
 		Short: "List snapshots, newest first",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			resp, err := call(cmd.Context(), opts, opts.adminServers, snapshotStub, func(ctx context.Context, snapshots pb.SnapshotServiceClient) (*pb.ListSnapshotsResponse, error) {
+			resp, err := call(cmd.Context(), opts, opts.adminServers, (*client.Client).Snapshot, func(ctx context.Context, snapshots pb.SnapshotServiceClient) (*pb.ListSnapshotsResponse, error) {
 				return snapshots.ListSnapshots(ctx, &pb.ListSnapshotsRequest{})
 			})
 			if err != nil {
@@ -57,7 +58,7 @@ func newSnapshotVerifyCommand(opts *options) *cobra.Command {
 		Short: "Check the checksum of a snapshot",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			resp, err := call(cmd.Context(), opts, opts.adminServers, snapshotStub, func(ctx context.Context, snapshots pb.SnapshotServiceClient) (*pb.VerifySnapshotResponse, error) {
+			resp, err := call(cmd.Context(), opts, opts.adminServers, (*client.Client).Snapshot, func(ctx context.Context, snapshots pb.SnapshotServiceClient) (*pb.VerifySnapshotResponse, error) {
 				return snapshots.VerifySnapshot(ctx, &pb.VerifySnapshotRequest{ID: args[0]})
 			})
 			if err != nil {

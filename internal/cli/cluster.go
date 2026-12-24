@@ -18,7 +18,7 @@ func newClusterCommand(opts *options) *cobra.Command {
 		Short: "Show the leader and the members",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			resp, err := call(cmd.Context(), opts, opts.adminServers, clusterStub, func(ctx context.Context, cluster pb.ClusterServiceClient) (*pb.ClusterStatusResponse, error) {
+			resp, err := call(cmd.Context(), opts, opts.adminServers, (*client.Client).Cluster, func(ctx context.Context, cluster pb.ClusterServiceClient) (*pb.ClusterStatusResponse, error) {
 				return cluster.ClusterStatus(ctx, &pb.ClusterStatusRequest{})
 			})
 			if err != nil {

@@ -7,6 +7,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"quorumkv/internal/client"
 	"quorumkv/internal/grpcapi/pb"
 )
 
@@ -41,7 +42,7 @@ func newGetCommand(opts *options) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			resp, err := call(cmd.Context(), opts, opts.servers, kvStub, func(ctx context.Context, kv pb.KeyValueServiceClient) (*pb.GetResponse, error) {
+			resp, err := call(cmd.Context(), opts, opts.servers, (*client.Client).KV, func(ctx context.Context, kv pb.KeyValueServiceClient) (*pb.GetResponse, error) {
 				return kv.Get(ctx, &pb.GetRequest{Namespace: opts.namespace, Key: []byte(args[0]), Consistency: mode})
 			})
 			if err != nil {
@@ -68,7 +69,7 @@ func newExistsCommand(opts *options) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			resp, err := call(cmd.Context(), opts, opts.servers, kvStub, func(ctx context.Context, kv pb.KeyValueServiceClient) (*pb.ExistsResponse, error) {
+			resp, err := call(cmd.Context(), opts, opts.servers, (*client.Client).KV, func(ctx context.Context, kv pb.KeyValueServiceClient) (*pb.ExistsResponse, error) {
 				return kv.Exists(ctx, &pb.ExistsRequest{Namespace: opts.namespace, Key: []byte(args[0]), Consistency: mode})
 			})
 			if err != nil {
@@ -94,7 +95,7 @@ func newListCommand(opts *options) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			resp, err := call(cmd.Context(), opts, opts.servers, kvStub, func(ctx context.Context, kv pb.KeyValueServiceClient) (*pb.ListResponse, error) {
+			resp, err := call(cmd.Context(), opts, opts.servers, (*client.Client).KV, func(ctx context.Context, kv pb.KeyValueServiceClient) (*pb.ListResponse, error) {
 				return kv.List(ctx, &pb.ListRequest{
 					Namespace: opts.namespace, Prefix: []byte(prefix), StartAfter: []byte(startAfter), Limit: limit, Consistency: mode,
 				})

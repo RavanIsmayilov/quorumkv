@@ -9,6 +9,7 @@ import (
 type ClusterServiceServer interface {
 	ClusterStatus(context.Context, *ClusterStatusRequest) (*ClusterStatusResponse, error)
 	NodeStatus(context.Context, *NodeStatusRequest) (*NodeStatusResponse, error)
+	LogTail(context.Context, *LogTailRequest) (*LogTailResponse, error)
 	AddNode(context.Context, *AddNodeRequest) (*AddNodeResponse, error)
 	PromoteNode(context.Context, *PromoteNodeRequest) (*PromoteNodeResponse, error)
 	DemoteNode(context.Context, *DemoteNodeRequest) (*DemoteNodeResponse, error)
@@ -48,6 +49,19 @@ var clusterServiceServiceDesc = grpc.ServiceDesc{
 			info := &grpc.UnaryServerInfo{Server: srv, FullMethod: "/quorumkv.v1.ClusterService/NodeStatus"}
 			return interceptor(ctx, req, info, func(ctx context.Context, req any) (any, error) {
 				return srv.(ClusterServiceServer).NodeStatus(ctx, req.(*NodeStatusRequest))
+			})
+		}},
+		{MethodName: "LogTail", Handler: func(srv any, ctx context.Context, dec func(any) error, interceptor grpc.UnaryServerInterceptor) (any, error) {
+			req := new(LogTailRequest)
+			if err := dec(req); err != nil {
+				return nil, err
+			}
+			if interceptor == nil {
+				return srv.(ClusterServiceServer).LogTail(ctx, req)
+			}
+			info := &grpc.UnaryServerInfo{Server: srv, FullMethod: "/quorumkv.v1.ClusterService/LogTail"}
+			return interceptor(ctx, req, info, func(ctx context.Context, req any) (any, error) {
+				return srv.(ClusterServiceServer).LogTail(ctx, req.(*LogTailRequest))
 			})
 		}},
 		{MethodName: "AddNode", Handler: func(srv any, ctx context.Context, dec func(any) error, interceptor grpc.UnaryServerInterceptor) (any, error) {
@@ -121,6 +135,7 @@ var clusterServiceServiceDesc = grpc.ServiceDesc{
 type ClusterServiceClient interface {
 	ClusterStatus(ctx context.Context, in *ClusterStatusRequest, opts ...grpc.CallOption) (*ClusterStatusResponse, error)
 	NodeStatus(ctx context.Context, in *NodeStatusRequest, opts ...grpc.CallOption) (*NodeStatusResponse, error)
+	LogTail(ctx context.Context, in *LogTailRequest, opts ...grpc.CallOption) (*LogTailResponse, error)
 	AddNode(ctx context.Context, in *AddNodeRequest, opts ...grpc.CallOption) (*AddNodeResponse, error)
 	PromoteNode(ctx context.Context, in *PromoteNodeRequest, opts ...grpc.CallOption) (*PromoteNodeResponse, error)
 	DemoteNode(ctx context.Context, in *DemoteNodeRequest, opts ...grpc.CallOption) (*DemoteNodeResponse, error)
@@ -147,6 +162,14 @@ func (c *clusterServiceClient) ClusterStatus(ctx context.Context, in *ClusterSta
 func (c *clusterServiceClient) NodeStatus(ctx context.Context, in *NodeStatusRequest, opts ...grpc.CallOption) (*NodeStatusResponse, error) {
 	out := new(NodeStatusResponse)
 	if err := c.cc.Invoke(ctx, "/quorumkv.v1.ClusterService/NodeStatus", in, out, opts...); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *clusterServiceClient) LogTail(ctx context.Context, in *LogTailRequest, opts ...grpc.CallOption) (*LogTailResponse, error) {
+	out := new(LogTailResponse)
+	if err := c.cc.Invoke(ctx, "/quorumkv.v1.ClusterService/LogTail", in, out, opts...); err != nil {
 		return nil, err
 	}
 	return out, nil

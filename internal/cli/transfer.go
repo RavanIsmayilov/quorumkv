@@ -9,6 +9,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"quorumkv/internal/client"
 	"quorumkv/internal/grpcapi/pb"
 )
 
@@ -41,7 +42,7 @@ func readNamespace(ctx context.Context, opts *options) ([]archiveRecord, error) 
 	records := []archiveRecord{}
 	var after []byte
 	for {
-		page, err := call(ctx, opts, opts.servers, kvStub, func(ctx context.Context, kv pb.KeyValueServiceClient) (*pb.ListResponse, error) {
+		page, err := call(ctx, opts, opts.servers, (*client.Client).KV, func(ctx context.Context, kv pb.KeyValueServiceClient) (*pb.ListResponse, error) {
 			return kv.List(ctx, &pb.ListRequest{Namespace: opts.namespace, StartAfter: after, Limit: exportPageSize})
 		})
 		if err != nil {
@@ -133,7 +134,7 @@ func lookup(ctx context.Context, opts *options, records []archiveRecord) ([]*pb.
 	for _, record := range records {
 		keys = append(keys, record.Key)
 	}
-	resp, err := call(ctx, opts, opts.servers, kvStub, func(ctx context.Context, kv pb.KeyValueServiceClient) (*pb.BatchGetResponse, error) {
+	resp, err := call(ctx, opts, opts.servers, (*client.Client).KV, func(ctx context.Context, kv pb.KeyValueServiceClient) (*pb.BatchGetResponse, error) {
 		return kv.BatchGet(ctx, &pb.BatchGetRequest{Namespace: opts.namespace, Keys: keys})
 	})
 	if err != nil {
@@ -144,8 +145,8 @@ func lookup(ctx context.Context, opts *options, records []archiveRecord) ([]*pb.
 
 func (p *importPlan) apply(ctx context.Context, opts *options) error {
 	for chunk := range slices.Chunk(p.operations, importBatchSize) {
-		req := &pb.BatchMutateRequest{Meta: writeMeta(), Namespace: opts.namespace, Ops: chunk}
-		_, err := call(ctx, opts, opts.servers, kvStub, func(ctx context.Context, kv pb.KeyValueServiceClient) (*pb.BatchMutateResponse, error) {
+		req := &pb.BatchMutateRequest{Meta: client.WriteMeta(), Namespace: opts.namespace, Ops: chunk}
+		_, err := call(ctx, opts, opts.servers, (*client.Client).KV, func(ctx context.Context, kv pb.KeyValueServiceClient) (*pb.BatchMutateResponse, error) {
 			return kv.BatchMutate(ctx, req)
 		})
 		if err != nil {

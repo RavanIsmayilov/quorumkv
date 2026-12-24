@@ -7,6 +7,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"quorumkv/internal/client"
 	"quorumkv/internal/grpcapi/pb"
 )
 
@@ -27,7 +28,7 @@ func newNamespaceCreateCommand(opts *options) *cobra.Command {
 			if cmd.Flags().Changed("max-keys") || cmd.Flags().Changed("max-bytes") {
 				req.Quota = quota
 			}
-			resp, err := call(cmd.Context(), opts, opts.servers, namespaceStub, func(ctx context.Context, ns pb.NamespaceServiceClient) (*pb.CreateNamespaceResponse, error) {
+			resp, err := call(cmd.Context(), opts, opts.servers, (*client.Client).Namespace, func(ctx context.Context, ns pb.NamespaceServiceClient) (*pb.CreateNamespaceResponse, error) {
 				return ns.CreateNamespace(ctx, req)
 			})
 			if err != nil {
@@ -47,7 +48,7 @@ func newNamespaceListCommand(opts *options) *cobra.Command {
 		Short: "List namespaces",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			resp, err := call(cmd.Context(), opts, opts.servers, namespaceStub, func(ctx context.Context, ns pb.NamespaceServiceClient) (*pb.ListNamespacesResponse, error) {
+			resp, err := call(cmd.Context(), opts, opts.servers, (*client.Client).Namespace, func(ctx context.Context, ns pb.NamespaceServiceClient) (*pb.ListNamespacesResponse, error) {
 				return ns.ListNamespaces(ctx, &pb.ListNamespacesRequest{})
 			})
 			if err != nil {
@@ -74,7 +75,7 @@ func newNamespaceDeleteCommand(opts *options) *cobra.Command {
 			if err := requireConfirm(confirm, "this deletes the namespace"); err != nil {
 				return err
 			}
-			resp, err := call(cmd.Context(), opts, opts.servers, namespaceStub, func(ctx context.Context, ns pb.NamespaceServiceClient) (*pb.DeleteNamespaceResponse, error) {
+			resp, err := call(cmd.Context(), opts, opts.servers, (*client.Client).Namespace, func(ctx context.Context, ns pb.NamespaceServiceClient) (*pb.DeleteNamespaceResponse, error) {
 				return ns.DeleteNamespace(ctx, &pb.DeleteNamespaceRequest{Name: args[0], Force: force, Confirm: confirm})
 			})
 			if err != nil {

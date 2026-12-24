@@ -7,6 +7,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"quorumkv/internal/client"
 	"quorumkv/internal/grpcapi/pb"
 )
 
@@ -23,7 +24,7 @@ func newMemberAddCommand(opts *options) *cobra.Command {
 		Short: "Add a node, as a non-voter unless --voter is given",
 		Args:  cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			resp, err := call(cmd.Context(), opts, opts.adminServers, clusterStub, func(ctx context.Context, cluster pb.ClusterServiceClient) (*pb.AddNodeResponse, error) {
+			resp, err := call(cmd.Context(), opts, opts.adminServers, (*client.Client).Cluster, func(ctx context.Context, cluster pb.ClusterServiceClient) (*pb.AddNodeResponse, error) {
 				return cluster.AddNode(ctx, &pb.AddNodeRequest{NodeID: args[0], RaftAddress: args[1], Voter: voter})
 			})
 			if err != nil {
@@ -42,7 +43,7 @@ func newMemberPromoteCommand(opts *options) *cobra.Command {
 		Short: "Turn a non-voter into a voter",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			resp, err := call(cmd.Context(), opts, opts.adminServers, clusterStub, func(ctx context.Context, cluster pb.ClusterServiceClient) (*pb.PromoteNodeResponse, error) {
+			resp, err := call(cmd.Context(), opts, opts.adminServers, (*client.Client).Cluster, func(ctx context.Context, cluster pb.ClusterServiceClient) (*pb.PromoteNodeResponse, error) {
 				return cluster.PromoteNode(ctx, &pb.PromoteNodeRequest{NodeID: args[0]})
 			})
 			if err != nil {
@@ -63,7 +64,7 @@ func newMemberDemoteCommand(opts *options) *cobra.Command {
 			if err := requireConfirm(confirm, "this lowers the fault tolerance"); err != nil {
 				return err
 			}
-			resp, err := call(cmd.Context(), opts, opts.adminServers, clusterStub, func(ctx context.Context, cluster pb.ClusterServiceClient) (*pb.DemoteNodeResponse, error) {
+			resp, err := call(cmd.Context(), opts, opts.adminServers, (*client.Client).Cluster, func(ctx context.Context, cluster pb.ClusterServiceClient) (*pb.DemoteNodeResponse, error) {
 				return cluster.DemoteNode(ctx, &pb.DemoteNodeRequest{NodeID: args[0], Confirm: confirm})
 			})
 			if err != nil {
@@ -86,7 +87,7 @@ func newMemberRemoveCommand(opts *options) *cobra.Command {
 			if err := requireConfirm(confirm, "this removes the node from the cluster"); err != nil {
 				return err
 			}
-			resp, err := call(cmd.Context(), opts, opts.adminServers, clusterStub, func(ctx context.Context, cluster pb.ClusterServiceClient) (*pb.RemoveNodeResponse, error) {
+			resp, err := call(cmd.Context(), opts, opts.adminServers, (*client.Client).Cluster, func(ctx context.Context, cluster pb.ClusterServiceClient) (*pb.RemoveNodeResponse, error) {
 				return cluster.RemoveNode(ctx, &pb.RemoveNodeRequest{NodeID: args[0], Confirm: confirm})
 			})
 			if err != nil {
@@ -110,7 +111,7 @@ func newLeadershipCommand(opts *options) *cobra.Command {
 			if len(args) == 1 {
 				req.TargetNodeID = args[0]
 			}
-			resp, err := call(cmd.Context(), opts, opts.adminServers, clusterStub, func(ctx context.Context, cluster pb.ClusterServiceClient) (*pb.TransferLeadershipResponse, error) {
+			resp, err := call(cmd.Context(), opts, opts.adminServers, (*client.Client).Cluster, func(ctx context.Context, cluster pb.ClusterServiceClient) (*pb.TransferLeadershipResponse, error) {
 				return cluster.TransferLeadership(ctx, req)
 			})
 			if err != nil {

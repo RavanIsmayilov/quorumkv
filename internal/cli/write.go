@@ -10,6 +10,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"quorumkv/internal/client"
 	"quorumkv/internal/grpcapi/pb"
 )
 
@@ -22,10 +23,10 @@ func newPutCommand(opts *options) *cobra.Command {
 		Args:  cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			req := &pb.PutRequest{
-				Meta: writeMeta(), Namespace: opts.namespace, Key: []byte(args[0]), Value: []byte(args[1]),
+				Meta: client.WriteMeta(), Namespace: opts.namespace, Key: []byte(args[0]), Value: []byte(args[1]),
 				ContentType: contentType, TTLSeconds: ttl,
 			}
-			resp, err := call(cmd.Context(), opts, opts.servers, kvStub, func(ctx context.Context, kv pb.KeyValueServiceClient) (*pb.PutResponse, error) {
+			resp, err := call(cmd.Context(), opts, opts.servers, (*client.Client).KV, func(ctx context.Context, kv pb.KeyValueServiceClient) (*pb.PutResponse, error) {
 				return kv.Put(ctx, req)
 			})
 			if err != nil {
@@ -45,8 +46,8 @@ func newDeleteCommand(opts *options) *cobra.Command {
 		Short: "Delete a key",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			req := &pb.DeleteRequest{Meta: writeMeta(), Namespace: opts.namespace, Key: []byte(args[0])}
-			resp, err := call(cmd.Context(), opts, opts.servers, kvStub, func(ctx context.Context, kv pb.KeyValueServiceClient) (*pb.DeleteResponse, error) {
+			req := &pb.DeleteRequest{Meta: client.WriteMeta(), Namespace: opts.namespace, Key: []byte(args[0])}
+			resp, err := call(cmd.Context(), opts, opts.servers, (*client.Client).KV, func(ctx context.Context, kv pb.KeyValueServiceClient) (*pb.DeleteResponse, error) {
 				return kv.Delete(ctx, req)
 			})
 			if err != nil {
@@ -74,8 +75,8 @@ func newIncrementCommand(opts *options) *cobra.Command {
 				}
 				delta = parsed
 			}
-			req := &pb.IncrementRequest{Meta: writeMeta(), Namespace: opts.namespace, Key: []byte(args[0]), Delta: delta}
-			resp, err := call(cmd.Context(), opts, opts.servers, kvStub, func(ctx context.Context, kv pb.KeyValueServiceClient) (*pb.IncrementResponse, error) {
+			req := &pb.IncrementRequest{Meta: client.WriteMeta(), Namespace: opts.namespace, Key: []byte(args[0]), Delta: delta}
+			resp, err := call(cmd.Context(), opts, opts.servers, (*client.Client).KV, func(ctx context.Context, kv pb.KeyValueServiceClient) (*pb.IncrementResponse, error) {
 				return kv.Increment(ctx, req)
 			})
 			if err != nil {
@@ -96,7 +97,7 @@ func newCASCommand(opts *options) *cobra.Command {
 		Args:  cobra.ExactArgs(2),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			req := &pb.CompareAndSwapRequest{
-				Meta: writeMeta(), Namespace: opts.namespace, Key: []byte(args[0]), NewValue: []byte(args[1]),
+				Meta: client.WriteMeta(), Namespace: opts.namespace, Key: []byte(args[0]), NewValue: []byte(args[1]),
 				ExpectedValue: []byte(expectValue), ExpectedModRevision: expectRevision,
 			}
 			switch {
@@ -107,7 +108,7 @@ func newCASCommand(opts *options) *cobra.Command {
 			default:
 				req.Condition = pb.CasValueEquals
 			}
-			resp, err := call(cmd.Context(), opts, opts.servers, kvStub, func(ctx context.Context, kv pb.KeyValueServiceClient) (*pb.CompareAndSwapResponse, error) {
+			resp, err := call(cmd.Context(), opts, opts.servers, (*client.Client).KV, func(ctx context.Context, kv pb.KeyValueServiceClient) (*pb.CompareAndSwapResponse, error) {
 				return kv.CompareAndSwap(ctx, req)
 			})
 			if err != nil {
@@ -158,8 +159,8 @@ func newBatchCommand(opts *options) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			req := &pb.BatchMutateRequest{Meta: writeMeta(), Namespace: opts.namespace, Ops: mutations}
-			resp, err := call(cmd.Context(), opts, opts.servers, kvStub, func(ctx context.Context, kv pb.KeyValueServiceClient) (*pb.BatchMutateResponse, error) {
+			req := &pb.BatchMutateRequest{Meta: client.WriteMeta(), Namespace: opts.namespace, Ops: mutations}
+			resp, err := call(cmd.Context(), opts, opts.servers, (*client.Client).KV, func(ctx context.Context, kv pb.KeyValueServiceClient) (*pb.BatchMutateResponse, error) {
 				return kv.BatchMutate(ctx, req)
 			})
 			if err != nil {

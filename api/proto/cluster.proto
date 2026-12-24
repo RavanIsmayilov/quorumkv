@@ -47,6 +47,21 @@ message NodeStatusResponse {
   string leader_id = 9;
 }
 
+message LogTailRequest {
+  RequestMeta meta = 1;
+  uint32 limit = 2;
+}
+
+message LogEntry {
+  uint64 index = 1;
+  uint64 term = 2;
+  string kind = 3;
+}
+
+message LogTailResponse {
+  repeated LogEntry entries = 1;
+}
+
 message AddNodeRequest {
   RequestMeta meta = 1;
   string node_id = 2;
@@ -109,6 +124,7 @@ message TransferLeadershipResponse {
 service ClusterService {
   rpc ClusterStatus(ClusterStatusRequest) returns (ClusterStatusResponse);
   rpc NodeStatus(NodeStatusRequest) returns (NodeStatusResponse);
+  rpc LogTail(LogTailRequest) returns (LogTailResponse);
   rpc AddNode(AddNodeRequest) returns (AddNodeResponse);
   rpc PromoteNode(PromoteNodeRequest) returns (PromoteNodeResponse);
   rpc DemoteNode(DemoteNodeRequest) returns (DemoteNodeResponse);

@@ -6,12 +6,10 @@ import (
 	"os"
 	"strings"
 
-	"github.com/google/uuid"
 	"google.golang.org/grpc/credentials"
 
 	"quorumkv/internal/client"
 	"quorumkv/internal/config"
-	"quorumkv/internal/grpcapi/pb"
 	"quorumkv/internal/transport"
 )
 
@@ -50,44 +48,14 @@ func (o *options) connect(addresses []string) (*client.Client, error) {
 	return client.New(client.Options{Addresses: addresses, Token: token, TLS: creds})
 }
 
-type stub[S any] func(c *client.Client, address string) (S, error)
-
-func kvStub(c *client.Client, address string) (pb.KeyValueServiceClient, error) { return c.KV(address) }
-
-func namespaceStub(c *client.Client, address string) (pb.NamespaceServiceClient, error) {
-	return c.Namespace(address)
-}
-
-func clusterStub(c *client.Client, address string) (pb.ClusterServiceClient, error) {
-	return c.Cluster(address)
-}
-
-func snapshotStub(c *client.Client, address string) (pb.SnapshotServiceClient, error) {
-	return c.Snapshot(address)
-}
-
-func authStub(c *client.Client, address string) (pb.AuthServiceClient, error) { return c.Auth(address) }
-
-func call[S, R any](ctx context.Context, o *options, addresses []string, open stub[S], request func(ctx context.Context, service S) (R, error)) (R, error) {
-	var response R
+func call[S, R any](ctx context.Context, o *options, addresses []string, open client.Stub[S], request func(ctx context.Context, service S) (R, error)) (R, error) {
 	c, err := o.connect(addresses)
 	if err != nil {
-		return response, err
+		var none R
+		return none, err
 	}
 	defer c.Close()
 	ctx, cancel := context.WithTimeout(ctx, o.timeout)
 	defer cancel()
-	err = c.WithLeaderRetry(ctx, func(ctx context.Context, address string) error {
-		service, err := open(c, address)
-		if err != nil {
-			return err
-		}
-		response, err = request(ctx, service)
-		return err
-	})
-	return response, err
-}
-
-func writeMeta() *pb.RequestMeta {
-	return &pb.RequestMeta{RequestID: uuid.NewString(), IdempotencyKey: uuid.NewString()}
+	return client.Call(ctx, c, open, request)
 }

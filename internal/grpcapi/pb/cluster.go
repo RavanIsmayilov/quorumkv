@@ -41,6 +41,21 @@ type NodeStatusResponse struct {
 	LeaderID           string `json:"leader_id"`
 }
 
+type LogTailRequest struct {
+	Meta  *RequestMeta `json:"meta,omitempty"`
+	Limit uint32       `json:"limit,omitempty"`
+}
+
+type LogEntry struct {
+	Index uint64 `json:"index"`
+	Term  uint64 `json:"term"`
+	Kind  string `json:"kind"`
+}
+
+type LogTailResponse struct {
+	Entries []*LogEntry `json:"entries,omitempty"`
+}
+
 type AddNodeRequest struct {
 	Meta        *RequestMeta `json:"meta,omitempty"`
 	NodeID      string       `json:"node_id"`

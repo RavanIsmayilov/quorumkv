@@ -8,6 +8,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"quorumkv/internal/client"
 	"quorumkv/internal/grpcapi/pb"
 )
 
@@ -24,7 +25,7 @@ func newTokenCreateCommand(opts *options) *cobra.Command {
 		Short: "Create a token and print it once",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			resp, err := call(cmd.Context(), opts, opts.adminServers, authStub, func(ctx context.Context, tokens pb.AuthServiceClient) (*pb.CreateTokenResponse, error) {
+			resp, err := call(cmd.Context(), opts, opts.adminServers, (*client.Client).Auth, func(ctx context.Context, tokens pb.AuthServiceClient) (*pb.CreateTokenResponse, error) {
 				return tokens.CreateToken(ctx, req)
 			})
 			if err != nil {
@@ -45,7 +46,7 @@ func newTokenListCommand(opts *options) *cobra.Command {
 		Short: "List tokens without their secrets",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			resp, err := call(cmd.Context(), opts, opts.adminServers, authStub, func(ctx context.Context, tokens pb.AuthServiceClient) (*pb.ListTokensResponse, error) {
+			resp, err := call(cmd.Context(), opts, opts.adminServers, (*client.Client).Auth, func(ctx context.Context, tokens pb.AuthServiceClient) (*pb.ListTokensResponse, error) {
 				return tokens.ListTokens(ctx, &pb.ListTokensRequest{})
 			})
 			if err != nil {
@@ -72,7 +73,7 @@ func newTokenRevokeCommand(opts *options) *cobra.Command {
 			if err := requireConfirm(confirm, "this revokes the token"); err != nil {
 				return err
 			}
-			resp, err := call(cmd.Context(), opts, opts.adminServers, authStub, func(ctx context.Context, tokens pb.AuthServiceClient) (*pb.RevokeTokenResponse, error) {
+			resp, err := call(cmd.Context(), opts, opts.adminServers, (*client.Client).Auth, func(ctx context.Context, tokens pb.AuthServiceClient) (*pb.RevokeTokenResponse, error) {
 				return tokens.RevokeToken(ctx, &pb.RevokeTokenRequest{TokenID: args[0]})
 			})
 			if err != nil {

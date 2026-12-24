@@ -7,6 +7,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"quorumkv/internal/client"
 	"quorumkv/internal/grpcapi/pb"
 )
 
@@ -18,13 +19,13 @@ func newTTLCommand(opts *options) *cobra.Command {
 		Short: "Show, set or remove the expiry of a key",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			req := &pb.TtlRequest{Meta: writeMeta(), Namespace: opts.namespace, Key: []byte(args[0]), TTLSeconds: set, Operation: pb.TTLOpGet}
+			req := &pb.TtlRequest{Meta: client.WriteMeta(), Namespace: opts.namespace, Key: []byte(args[0]), TTLSeconds: set, Operation: pb.TTLOpGet}
 			if remove {
 				req.Operation = pb.TTLOpRemove
 			} else if set > 0 {
 				req.Operation = pb.TTLOpSet
 			}
-			resp, err := call(cmd.Context(), opts, opts.servers, kvStub, func(ctx context.Context, kv pb.KeyValueServiceClient) (*pb.TtlResponse, error) {
+			resp, err := call(cmd.Context(), opts, opts.servers, (*client.Client).KV, func(ctx context.Context, kv pb.KeyValueServiceClient) (*pb.TtlResponse, error) {
 				return kv.TTL(ctx, req)
 			})
 			if err != nil {
