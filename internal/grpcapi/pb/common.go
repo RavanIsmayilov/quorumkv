@@ -1,9 +1,9 @@
 package pb
 
 type RequestMeta struct {
-	RequestID         string `json:"request_id,omitempty"`
-	IdempotencyKey    string `json:"idempotency_key,omitempty"`
-	DeadlineUnixNano  int64  `json:"deadline_unix_nano,omitempty"`
+	RequestID        string `json:"request_id,omitempty"`
+	IdempotencyKey   string `json:"idempotency_key,omitempty"`
+	DeadlineUnixNano int64  `json:"deadline_unix_nano,omitempty"`
 }
 
 type RecordMetadata struct {

@@ -15,14 +15,14 @@ import (
 )
 
 type Info struct {
-	ID             string `json:"id"`
-	LastIndex      uint64 `json:"last_index"`
-	LastTerm       uint64 `json:"last_term"`
-	GlobalRevision uint64 `json:"global_revision"`
-	CreatedUnixNano int64 `json:"created_unix_nano"`
-	SizeBytes      int64  `json:"size_bytes"`
-	ChecksumSHA256 string `json:"checksum_sha256"`
-	SchemaVersion  uint32 `json:"schema_version"`
+	ID              string `json:"id"`
+	LastIndex       uint64 `json:"last_index"`
+	LastTerm        uint64 `json:"last_term"`
+	GlobalRevision  uint64 `json:"global_revision"`
+	CreatedUnixNano int64  `json:"created_unix_nano"`
+	SizeBytes       int64  `json:"size_bytes"`
+	ChecksumSHA256  string `json:"checksum_sha256"`
+	SchemaVersion   uint32 `json:"schema_version"`
 }
 
 type payloadHeader struct {
@@ -32,8 +32,8 @@ type payloadHeader struct {
 }
 
 type Manager struct {
-	store    *raft.FileSnapshotStore
-	metaDir  string
+	store     *raft.FileSnapshotStore
+	metaDir   string
 	retention int
 }
 

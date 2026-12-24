@@ -19,13 +19,13 @@ import (
 type Permission string
 
 const (
-	PermRead             Permission = "read"
-	PermWrite            Permission = "write"
-	PermWatch            Permission = "watch"
-	PermNamespaceAdmin   Permission = "namespace_admin"
-	PermClusterInspect   Permission = "cluster_inspect"
-	PermClusterAdmin     Permission = "cluster_admin"
-	PermSnapshotAdmin    Permission = "snapshot_admin"
+	PermRead           Permission = "read"
+	PermWrite          Permission = "write"
+	PermWatch          Permission = "watch"
+	PermNamespaceAdmin Permission = "namespace_admin"
+	PermClusterInspect Permission = "cluster_inspect"
+	PermClusterAdmin   Permission = "cluster_admin"
+	PermSnapshotAdmin  Permission = "snapshot_admin"
 )
 
 type Token struct {

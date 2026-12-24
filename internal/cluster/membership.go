@@ -11,8 +11,8 @@ import (
 )
 
 type Service struct {
-	raftNode *raft.Raft
-	mu       sync.Mutex
+	raftNode     *raft.Raft
+	mu           sync.Mutex
 	applyTimeout time.Duration
 }
 

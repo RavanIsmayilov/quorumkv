@@ -5,23 +5,23 @@ import (
 )
 
 type Metrics struct {
-	RaftState             *prometheus.GaugeVec
-	RaftTerm              prometheus.Gauge
-	RaftCommitIndex       prometheus.Gauge
-	RaftAppliedIndex      prometheus.Gauge
-	RaftLeaderChanges     prometheus.Counter
-	ReplicationLag        *prometheus.GaugeVec
-	PeerStatus             *prometheus.GaugeVec
-	OperationCount         *prometheus.CounterVec
-	OperationDuration      *prometheus.HistogramVec
-	FailedOperations       *prometheus.CounterVec
-	KeyCount               *prometheus.GaugeVec
-	StoredBytes            *prometheus.GaugeVec
-	SnapshotCount          prometheus.Counter
-	SnapshotDuration       prometheus.Histogram
-	TTLExpirationsPending  prometheus.Gauge
-	TTLExpirationsComplete prometheus.Counter
-	WatchClients           prometheus.Gauge
+	RaftState               *prometheus.GaugeVec
+	RaftTerm                prometheus.Gauge
+	RaftCommitIndex         prometheus.Gauge
+	RaftAppliedIndex        prometheus.Gauge
+	RaftLeaderChanges       prometheus.Counter
+	ReplicationLag          *prometheus.GaugeVec
+	PeerStatus              *prometheus.GaugeVec
+	OperationCount          *prometheus.CounterVec
+	OperationDuration       *prometheus.HistogramVec
+	FailedOperations        *prometheus.CounterVec
+	KeyCount                *prometheus.GaugeVec
+	StoredBytes             *prometheus.GaugeVec
+	SnapshotCount           prometheus.Counter
+	SnapshotDuration        prometheus.Histogram
+	TTLExpirationsPending   prometheus.Gauge
+	TTLExpirationsComplete  prometheus.Counter
+	WatchClients            prometheus.Gauge
 	SlowConsumerDisconnects prometheus.Counter
 	BoltTxDuration          *prometheus.HistogramVec
 

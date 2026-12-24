@@ -95,7 +95,7 @@ type TransferLeadershipRequest struct {
 }
 
 type TransferLeadershipResponse struct {
-	Transferred  bool        `json:"transferred"`
-	NewLeaderID  string      `json:"new_leader_id,omitempty"`
-	LeaderHint   *LeaderHint `json:"leader_hint,omitempty"`
+	Transferred bool        `json:"transferred"`
+	NewLeaderID string      `json:"new_leader_id,omitempty"`
+	LeaderHint  *LeaderHint `json:"leader_hint,omitempty"`
 }

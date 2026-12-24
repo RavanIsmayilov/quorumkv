@@ -26,8 +26,8 @@ import (
 )
 
 type Node struct {
-	cfg    *config.Config
-	logger *slog.Logger
+	cfg     *config.Config
+	logger  *slog.Logger
 	metrics *metrics.Metrics
 
 	dirLock *storage.DirLock
@@ -39,11 +39,11 @@ type Node struct {
 	raftNode        *raft.Raft
 	fsm             *fsm.FSM
 
-	watchRegistry  *watch.Registry
-	ttlScheduler   *ttl.Scheduler
+	watchRegistry      *watch.Registry
+	ttlScheduler       *ttl.Scheduler
 	idempotencyCleanup *idempotencyCleaner
-	clusterService *cluster.Service
-	authenticator  *auth.Authenticator
+	clusterService     *cluster.Service
+	authenticator      *auth.Authenticator
 
 	leaderObserver *raft.Observer
 	leaderCh       chan raft.Observation
@@ -192,13 +192,13 @@ func (n *Node) watchLeadership() {
 	}
 }
 
-func (n *Node) Raft() *raft.Raft                 { return n.raftNode }
-func (n *Node) DB() *bolt.DB                     { return n.db }
-func (n *Node) Config() *config.Config           { return n.cfg }
-func (n *Node) Cluster() *cluster.Service        { return n.clusterService }
-func (n *Node) Auth() *auth.Authenticator        { return n.authenticator }
-func (n *Node) WatchRegistry() *watch.Registry   { return n.watchRegistry }
+func (n *Node) Raft() *raft.Raft                   { return n.raftNode }
+func (n *Node) DB() *bolt.DB                       { return n.db }
+func (n *Node) Config() *config.Config             { return n.cfg }
+func (n *Node) Cluster() *cluster.Service          { return n.clusterService }
+func (n *Node) Auth() *auth.Authenticator          { return n.authenticator }
+func (n *Node) WatchRegistry() *watch.Registry     { return n.watchRegistry }
 func (n *Node) SnapshotManager() *snapshot.Manager { return n.snapshotManager }
-func (n *Node) FSM() *fsm.FSM                    { return n.fsm }
-func (n *Node) Logger() *slog.Logger             { return n.logger }
-func (n *Node) Metrics() *metrics.Metrics        { return n.metrics }
+func (n *Node) FSM() *fsm.FSM                      { return n.fsm }
+func (n *Node) Logger() *slog.Logger               { return n.logger }
+func (n *Node) Metrics() *metrics.Metrics          { return n.metrics }
