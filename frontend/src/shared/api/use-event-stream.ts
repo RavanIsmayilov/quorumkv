@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useState } from 'react'
+import { transport } from './transport'
 
 type Handlers = Record<string, (data: unknown) => void>
 
@@ -7,15 +8,14 @@ export function useEventStream(path: string, handlers: Handlers) {
   const receive = useEffectEvent((name: string, data: string) => handlers[name]?.(JSON.parse(data)))
   const names = Object.keys(handlers).join()
 
-  useEffect(() => {
-    const source = new EventSource(`/api${path}`)
-    source.onopen = () => setConnected(true)
-    source.onerror = () => setConnected(false)
-    for (const name of names.split(',')) {
-      source.addEventListener(name, (event) => receive(name, event.data))
-    }
-    return () => source.close()
-  }, [path, names])
+  useEffect(
+    () =>
+      transport().openStream(`/api${path}`, names.split(','), {
+        receive: (name, data) => receive(name, data),
+        connected: setConnected,
+      }),
+    [path, names],
+  )
 
   return connected
 }

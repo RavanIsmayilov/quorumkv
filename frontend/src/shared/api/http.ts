@@ -1,4 +1,5 @@
 import { z } from '@/shared/lib/zod'
+import { transport } from './transport'
 
 export class ApiError extends Error {
   readonly status: number
@@ -22,7 +23,7 @@ const unreachable = () =>
 
 async function send(path: string, { method = 'GET', body, signal }: RequestOptions) {
   try {
-    return await fetch(`/api${path}`, {
+    return await transport().fetch(`/api${path}`, {
       method,
       signal,
       headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },

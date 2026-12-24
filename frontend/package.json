@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build && tsc --noEmit",
+    "build:demo": "vite build --mode demo --outDir dist",
     "check": "biome check .",
     "format": "biome check --write .",
     "test": "vitest run",

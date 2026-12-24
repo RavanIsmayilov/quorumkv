@@ -33,3 +33,4 @@ bootstrap-token.txt
 node_modules/
 test-results/
 playwright-report/
+/frontend/dist/
