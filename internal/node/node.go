@@ -1,6 +1,7 @@
 package node
 
 import (
+	"context"
 	"fmt"
 	"log/slog"
 	"os"
@@ -26,8 +27,8 @@ import (
 )
 
 type Node struct {
-	cfg    *config.Config
-	logger *slog.Logger
+	cfg     *config.Config
+	logger  *slog.Logger
 	metrics *metrics.Metrics
 
 	dirLock *storage.DirLock
@@ -39,14 +40,15 @@ type Node struct {
 	raftNode        *raft.Raft
 	fsm             *fsm.FSM
 
-	watchRegistry  *watch.Registry
-	ttlScheduler   *ttl.Scheduler
+	watchRegistry      *watch.Registry
+	ttlScheduler       *ttl.Scheduler
 	idempotencyCleanup *idempotencyCleaner
-	clusterService *cluster.Service
-	authenticator  *auth.Authenticator
+	clusterService     *cluster.Service
+	authenticator      *auth.Authenticator
 
 	leaderObserver *raft.Observer
 	leaderCh       chan raft.Observation
+	stop           context.CancelFunc
 }
 
 func Open(cfg *config.Config, logger *slog.Logger, m *metrics.Metrics) (*Node, error) {
@@ -134,11 +136,20 @@ func Open(cfg *config.Config, logger *slog.Logger, m *metrics.Metrics) (*Node, e
 
 	n.leaderCh = make(chan raft.Observation, 8)
 	n.leaderObserver = raft.NewObserver(n.leaderCh, true, func(o *raft.Observation) bool {
-		_, ok := o.Data.(raft.LeaderObservation)
-		return ok
+		switch o.Data.(type) {
+		case raft.LeaderObservation, raft.FailedHeartbeatObservation, raft.ResumedHeartbeatObservation:
+			return true
+		default:
+			return false
+		}
 	})
 	raftNode.RegisterObserver(n.leaderObserver)
-	go n.watchLeadership()
+	ctx, stop := context.WithCancel(context.Background())
+	n.stop = stop
+	go n.watchLeadership(ctx)
+	if m != nil {
+		go n.reportTelemetry(ctx)
+	}
 
 	return n, nil
 }
@@ -158,7 +169,7 @@ func (n *Node) ApplyCommandResult(cmd *command.Command) (*command.Result, error)
 	}
 	future := n.raftNode.Apply(data, n.cfg.RaftTimeouts.ApplyTimeout)
 	if err := future.Error(); err != nil {
-		return nil, err
+		return nil, translateRaftError(err)
 	}
 	res, ok := future.Response().(*command.Result)
 	if !ok {
@@ -170,35 +181,44 @@ func (n *Node) ApplyCommandResult(cmd *command.Command) (*command.Result, error)
 	return res, nil
 }
 
-func (n *Node) watchLeadership() {
-	for obs := range n.leaderCh {
-		leaderObs, ok := obs.Data.(raft.LeaderObservation)
-		if !ok {
-			continue
-		}
-		if n.metrics != nil {
-			n.metrics.RaftLeaderChanges.Inc()
-		}
-		isLeader := string(leaderObs.LeaderID) == n.cfg.NodeID
-		if isLeader {
-			n.logger.Info("became leader", "leader_id", string(leaderObs.LeaderID))
-			n.ttlScheduler.Start()
-			n.idempotencyCleanup.Start()
-			go n.maybeBootstrapAdminToken()
-		} else {
-			n.ttlScheduler.Stop()
-			n.idempotencyCleanup.Stop()
+func (n *Node) watchLeadership(ctx context.Context) {
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case observation := <-n.leaderCh:
+			n.clusterService.Observe(observation.Data)
+			if leader, ok := observation.Data.(raft.LeaderObservation); ok {
+				n.onLeaderChange(leader)
+			}
 		}
 	}
 }
 
-func (n *Node) Raft() *raft.Raft                 { return n.raftNode }
-func (n *Node) DB() *bolt.DB                     { return n.db }
-func (n *Node) Config() *config.Config           { return n.cfg }
-func (n *Node) Cluster() *cluster.Service        { return n.clusterService }
-func (n *Node) Auth() *auth.Authenticator        { return n.authenticator }
-func (n *Node) WatchRegistry() *watch.Registry   { return n.watchRegistry }
+func (n *Node) onLeaderChange(leaderObs raft.LeaderObservation) {
+	if n.metrics != nil {
+		n.metrics.RaftLeaderChanges.Inc()
+	}
+	isLeader := string(leaderObs.LeaderID) == n.cfg.NodeID
+	if isLeader {
+		n.logger.Info("became leader", "leader_id", string(leaderObs.LeaderID))
+		n.ttlScheduler.Start()
+		n.idempotencyCleanup.Start()
+		go n.maybeBootstrapAdminToken()
+	} else {
+		n.ttlScheduler.Stop()
+		n.idempotencyCleanup.Stop()
+	}
+}
+
+func (n *Node) Raft() *raft.Raft                   { return n.raftNode }
+func (n *Node) RaftStore() *raftstore.Store        { return n.raftStore }
+func (n *Node) DB() *bolt.DB                       { return n.db }
+func (n *Node) Config() *config.Config             { return n.cfg }
+func (n *Node) Cluster() *cluster.Service          { return n.clusterService }
+func (n *Node) Auth() *auth.Authenticator          { return n.authenticator }
+func (n *Node) WatchRegistry() *watch.Registry     { return n.watchRegistry }
 func (n *Node) SnapshotManager() *snapshot.Manager { return n.snapshotManager }
-func (n *Node) FSM() *fsm.FSM                    { return n.fsm }
-func (n *Node) Logger() *slog.Logger             { return n.logger }
-func (n *Node) Metrics() *metrics.Metrics        { return n.metrics }
+func (n *Node) FSM() *fsm.FSM                      { return n.fsm }
+func (n *Node) Logger() *slog.Logger               { return n.logger }
+func (n *Node) Metrics() *metrics.Metrics          { return n.metrics }

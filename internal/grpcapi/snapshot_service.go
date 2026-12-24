@@ -2,7 +2,13 @@ package grpcapi
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"time"
+
+	"github.com/hashicorp/raft"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	"quorumkv/internal/auth"
 	"quorumkv/internal/grpcapi/pb"
@@ -30,8 +36,11 @@ func (s *SnapshotServer) CreateSnapshot(ctx context.Context, req *pb.CreateSnaps
 	if _, err := requireIdentity(ctx, auth.PermSnapshotAdmin); err != nil {
 		return nil, err
 	}
+	start := time.Now()
 	future := s.node.Raft().Snapshot()
-	if err := future.Error(); err != nil {
+	if err := future.Error(); errors.Is(err, raft.ErrNothingNewToSnapshot) {
+		return nil, status.Error(codes.FailedPrecondition, "nothing new to snapshot")
+	} else if err != nil {
 		return nil, toStatus(fmt.Errorf("snapshot: trigger: %w", err))
 	}
 	list, err := s.node.SnapshotManager().List()
@@ -44,7 +53,7 @@ func (s *SnapshotServer) CreateSnapshot(ctx context.Context, req *pb.CreateSnaps
 		return nil, toStatus(err)
 	}
 	if s.node.Metrics() != nil {
-		s.node.Metrics().SnapshotCount.Inc()
+		s.node.Metrics().ObserveSnapshot(time.Since(start))
 	}
 	return &pb.CreateSnapshotResponse{Info: snapshotInfoToPB(info)}, nil
 }

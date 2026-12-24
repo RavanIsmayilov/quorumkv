@@ -1,10 +1,12 @@
 package fsm
 
 import (
+	"bytes"
 	"fmt"
 	"io"
 	"log/slog"
 	"sync/atomic"
+	"time"
 
 	"github.com/hashicorp/raft"
 	bolt "go.etcd.io/bbolt"
@@ -13,8 +15,8 @@ import (
 	"quorumkv/internal/command"
 	"quorumkv/internal/common"
 	"quorumkv/internal/config"
-	"quorumkv/internal/kv"
 	"quorumkv/internal/namespace"
+	"quorumkv/internal/storage"
 	"quorumkv/internal/watch"
 )
 
@@ -22,6 +24,7 @@ type Metrics interface {
 	SetKeyCount(namespace string, count int64)
 	SetStoredBytes(namespace string, bytes int64)
 	IncOperations(opType string, ok bool)
+	ObserveTransaction(kind string, elapsed time.Duration)
 }
 
 type FSM struct {
@@ -36,7 +39,7 @@ type FSM struct {
 }
 
 func New(db *bolt.DB, storageLimits config.StorageLimits, namespaceLimits config.NamespaceLimits, watchRegistry *watch.Registry, logger *slog.Logger, metrics Metrics) *FSM {
-	return &FSM{
+	machine := &FSM{
 		db:              db,
 		storageLimits:   storageLimits,
 		namespaceLimits: namespaceLimits,
@@ -44,6 +47,15 @@ func New(db *bolt.DB, storageLimits config.StorageLimits, namespaceLimits config
 		logger:          logger,
 		metrics:         metrics,
 	}
+	machine.loadAppliedIndex()
+	return machine
+}
+
+func (f *FSM) loadAppliedIndex() {
+	_ = f.db.View(func(tx *bolt.Tx) error {
+		f.appliedIndex.Store(storage.AppliedIndex(tx))
+		return nil
+	})
 }
 
 func (f *FSM) AppliedIndex() uint64 {
@@ -51,51 +63,64 @@ func (f *FSM) AppliedIndex() uint64 {
 }
 
 func (f *FSM) Apply(log *raft.Log) interface{} {
+	if log.Index <= f.appliedIndex.Load() {
+		return &command.Result{}
+	}
 	cmd, err := command.Decode(log.Data)
 	if err != nil {
-		f.appliedIndex.Store(log.Index)
-		return &command.Result{Err: err}
+		return f.reject(log.Index, err)
 	}
+	start := time.Now()
 	var result *command.Result
 	err = f.db.Update(func(tx *bolt.Tx) error {
-		if rec, replay, lookupErr := lookupIdempotency(tx, cmd); lookupErr != nil {
-			return lookupErr
-		} else if replay {
-			if rec.RequestHash != requestHash(cmd) {
-				result = &command.Result{Err: common.ErrIdempotencyConflict}
-				return nil
-			}
-			var decoded command.Result
-			if err := decodeResult(rec.Result, &decoded); err != nil {
-				return err
-			}
-			decoded.IdempotentReplay = true
-			result = &decoded
-			return nil
-		}
-		res, applyErr := f.dispatch(tx, cmd)
-		if applyErr != nil {
-			result = &command.Result{Err: applyErr}
-			return nil
-		}
-		result = res
-		if err := storeIdempotency(tx, cmd, res, cmd.Timestamp); err != nil {
+		var err error
+		if result, err = f.execute(tx, cmd); err != nil {
 			return err
 		}
-		return nil
+		return storage.SetAppliedIndex(tx, log.Index)
 	})
-	f.appliedIndex.Store(log.Index)
-	if err != nil {
-		f.logger.Error("fsm apply transaction failed", "error_category", "storage_write")
-		return &command.Result{Err: err}
+	if f.metrics != nil {
+		f.metrics.ObserveTransaction("apply", time.Since(start))
 	}
-	if result.Err == nil {
+	if err != nil {
+		f.observe(cmd, false)
+		return f.reject(log.Index, err)
+	}
+	f.appliedIndex.Store(log.Index)
+	f.observe(cmd, true)
+	if !result.IdempotentReplay {
 		f.publishEvents(cmd, result)
 	}
-	if f.metrics != nil {
-		f.metrics.IncOperations(cmd.Type.String(), result.Err == nil)
-	}
 	return result
+}
+
+func (f *FSM) execute(tx *bolt.Tx, cmd *command.Command) (*command.Result, error) {
+	replayed, err := replayIdempotent(tx, cmd)
+	if err != nil || replayed != nil {
+		return replayed, err
+	}
+	result, err := f.dispatch(tx, cmd)
+	if err != nil {
+		return nil, err
+	}
+	return result, storeIdempotency(tx, cmd, result, cmd.Timestamp)
+}
+
+func (f *FSM) reject(index uint64, cause error) *command.Result {
+	err := f.db.Update(func(tx *bolt.Tx) error {
+		return storage.SetAppliedIndex(tx, index)
+	})
+	if err != nil {
+		f.logger.Error("applied index was not stored", "error_category", "storage_write")
+	}
+	f.appliedIndex.Store(index)
+	return &command.Result{Err: cause}
+}
+
+func (f *FSM) observe(cmd *command.Command, ok bool) {
+	if f.metrics != nil {
+		f.metrics.IncOperations(cmd.Type.String(), ok)
+	}
 }
 
 func (f *FSM) dispatch(tx *bolt.Tx, cmd *command.Command) (*command.Result, error) {
@@ -175,6 +200,7 @@ func (f *FSM) publishEvents(cmd *command.Command, result *command.Result) {
 			f.watchRegistry.Publish(watch.Event{
 				Namespace: cmd.Namespace, Key: meta.Key, Type: eventType,
 				Revision: meta.Revision, TransactionRevision: result.TransactionRevision,
+				Value: batchValue(cmd, meta.Key),
 			})
 		}
 	case command.TypeExpireDelete:
@@ -187,13 +213,26 @@ func (f *FSM) publishEvents(cmd *command.Command, result *command.Result) {
 	}
 }
 
+func batchValue(cmd *command.Command, key []byte) []byte {
+	for _, op := range cmd.Ops {
+		if bytes.Equal(op.Key, key) {
+			return op.Value
+		}
+	}
+	return nil
+}
+
 func (f *FSM) Snapshot() (raft.FSMSnapshot, error) {
 	return newSnapshot(f.db)
 }
 
 func (f *FSM) Restore(rc io.ReadCloser) error {
 	defer rc.Close()
-	return restoreFromReader(f.db, rc)
+	if err := restoreFromReader(f.db, rc); err != nil {
+		return err
+	}
+	f.loadAppliedIndex()
+	return nil
 }
 
 func namespaceOrDefault(ns string, limits config.NamespaceLimits) string {

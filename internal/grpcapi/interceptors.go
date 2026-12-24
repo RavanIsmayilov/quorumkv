@@ -3,6 +3,7 @@ package grpcapi
 import (
 	"context"
 	"log/slog"
+	"path"
 	"strings"
 	"time"
 
@@ -13,6 +14,7 @@ import (
 	"google.golang.org/grpc/status"
 
 	"quorumkv/internal/auth"
+	"quorumkv/internal/metrics"
 )
 
 type contextKey int
@@ -107,6 +109,17 @@ func LoggingUnaryInterceptor(logger *slog.Logger) grpc.UnaryServerInterceptor {
 			"duration_ms", time.Since(start).Milliseconds(),
 			"error_category", category,
 		)
+		return resp, err
+	}
+}
+
+func MetricsUnaryInterceptor(m *metrics.Metrics) grpc.UnaryServerInterceptor {
+	return func(ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (any, error) {
+		start := time.Now()
+		resp, err := handler(ctx, req)
+		if m != nil {
+			m.ObserveOperation(path.Base(info.FullMethod), time.Since(start))
+		}
 		return resp, err
 	}
 }

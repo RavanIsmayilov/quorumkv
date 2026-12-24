@@ -2,7 +2,6 @@ package grpcapi
 
 import (
 	"fmt"
-	"net"
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/health"
@@ -21,7 +20,7 @@ func BuildClientServer(n *node.Node) (*grpc.Server, error) {
 	}
 	opts := []grpc.ServerOption{
 		grpc.ForceServerCodec(pb.Codec{}),
-		grpc.ChainUnaryInterceptor(RequestIDUnaryInterceptor(), LoggingUnaryInterceptor(n.Logger()), AuthUnaryInterceptor(n.Auth())),
+		grpc.ChainUnaryInterceptor(RequestIDUnaryInterceptor(), LoggingUnaryInterceptor(n.Logger()), MetricsUnaryInterceptor(n.Metrics()), AuthUnaryInterceptor(n.Auth())),
 		grpc.ChainStreamInterceptor(RequestIDStreamInterceptor(), AuthStreamInterceptor(n.Auth())),
 		grpc.MaxRecvMsgSize(n.Config().MaxMessageSize),
 		grpc.MaxSendMsgSize(n.Config().MaxMessageSize),
@@ -43,7 +42,7 @@ func BuildAdminServer(n *node.Node) (*grpc.Server, error) {
 	}
 	opts := []grpc.ServerOption{
 		grpc.ForceServerCodec(pb.Codec{}),
-		grpc.ChainUnaryInterceptor(RequestIDUnaryInterceptor(), LoggingUnaryInterceptor(n.Logger()), AuthUnaryInterceptor(n.Auth())),
+		grpc.ChainUnaryInterceptor(RequestIDUnaryInterceptor(), LoggingUnaryInterceptor(n.Logger()), MetricsUnaryInterceptor(n.Metrics()), AuthUnaryInterceptor(n.Auth())),
 		grpc.MaxRecvMsgSize(n.Config().MaxMessageSize),
 		grpc.MaxSendMsgSize(n.Config().MaxMessageSize),
 	}
@@ -65,12 +64,4 @@ func registerHealthAndReflection(server *grpc.Server, n *node.Node) {
 	if n.Config().ReflectionEnabled {
 		reflection.Register(server)
 	}
-}
-
-func Listen(address string) (net.Listener, error) {
-	lis, err := net.Listen("tcp", address)
-	if err != nil {
-		return nil, fmt.Errorf("grpcapi: listen %s: %w", address, err)
-	}
-	return lis, nil
 }

@@ -3,6 +3,7 @@ package ttl
 import (
 	"context"
 	"log/slog"
+	"sync"
 	"time"
 
 	bolt "go.etcd.io/bbolt"
@@ -29,6 +30,8 @@ type Scheduler struct {
 	logger             *slog.Logger
 	metrics            Metrics
 
+	mu sync.Mutex
+
 	cancel context.CancelFunc
 }
 
@@ -45,13 +48,21 @@ func NewScheduler(db *bolt.DB, applier Applier, interval time.Duration, batchSiz
 }
 
 func (s *Scheduler) Start() {
-	s.Stop()
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.stopLocked()
 	ctx, cancel := context.WithCancel(context.Background())
 	s.cancel = cancel
 	go s.run(ctx)
 }
 
 func (s *Scheduler) Stop() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.stopLocked()
+}
+
+func (s *Scheduler) stopLocked() {
 	if s.cancel != nil {
 		s.cancel()
 		s.cancel = nil

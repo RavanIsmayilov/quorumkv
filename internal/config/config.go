@@ -30,10 +30,10 @@ type RaftTimeouts struct {
 }
 
 type SnapshotConfig struct {
-	Threshold       uint64        `yaml:"threshold"`
-	Interval        time.Duration `yaml:"interval"`
-	RetentionCount  int           `yaml:"retention_count"`
-	TrailingLogs    uint64        `yaml:"trailing_logs"`
+	Threshold      uint64        `yaml:"threshold"`
+	Interval       time.Duration `yaml:"interval"`
+	RetentionCount int           `yaml:"retention_count"`
+	TrailingLogs   uint64        `yaml:"trailing_logs"`
 }
 
 type StorageLimits struct {
@@ -47,14 +47,14 @@ type StorageLimits struct {
 }
 
 type NamespaceLimits struct {
-	DefaultNamespace  string `yaml:"default_namespace"`
-	MaxKeysPerNS      int64  `yaml:"max_keys_per_namespace"`
-	MaxBytesPerNS     int64  `yaml:"max_bytes_per_namespace"`
+	DefaultNamespace string `yaml:"default_namespace"`
+	MaxKeysPerNS     int64  `yaml:"max_keys_per_namespace"`
+	MaxBytesPerNS    int64  `yaml:"max_bytes_per_namespace"`
 }
 
 type TTLConfig struct {
-	ScanInterval      time.Duration `yaml:"scan_interval"`
-	BatchSize         int           `yaml:"batch_size"`
+	ScanInterval       time.Duration `yaml:"scan_interval"`
+	BatchSize          int           `yaml:"batch_size"`
 	ClockSkewTolerance time.Duration `yaml:"clock_skew_tolerance"`
 }
 
@@ -70,7 +70,7 @@ type AuthConfig struct {
 }
 
 type ReadConsistencyConfig struct {
-	Default              string        `yaml:"default"`
+	Default               string        `yaml:"default"`
 	BoundedStalenessLimit time.Duration `yaml:"bounded_staleness_limit"`
 }
 
@@ -80,30 +80,30 @@ type BootstrapConfig struct {
 }
 
 type Config struct {
-	NodeID           string                `yaml:"node_id"`
-	ClusterID        string                `yaml:"cluster_id"`
-	DataDir          string                `yaml:"data_dir"`
-	ClientAddress    string                `yaml:"client_address"`
-	AdminAddress     string                `yaml:"admin_address"`
-	RaftAddress      string                `yaml:"raft_address"`
-	MetricsAddress   string                `yaml:"metrics_address"`
-	Bootstrap        BootstrapConfig       `yaml:"bootstrap"`
-	RaftTimeouts     RaftTimeouts          `yaml:"raft_timeouts"`
-	Snapshot         SnapshotConfig        `yaml:"snapshot"`
-	ReadConsistency  ReadConsistencyConfig `yaml:"read_consistency"`
-	StorageLimits    StorageLimits         `yaml:"storage_limits"`
-	NamespaceLimits  NamespaceLimits       `yaml:"namespace_limits"`
-	TTL              TTLConfig             `yaml:"ttl"`
-	Watch            WatchConfig           `yaml:"watch"`
-	ClientTLS        TLSConfig             `yaml:"client_tls"`
-	AdminTLS         TLSConfig             `yaml:"admin_tls"`
-	RaftTLS          TLSConfig             `yaml:"raft_tls"`
-	Auth             AuthConfig            `yaml:"auth"`
-	LogLevel         string                `yaml:"log_level"`
-	ShutdownTimeout  time.Duration         `yaml:"shutdown_timeout"`
-	MaxMessageSize   int                   `yaml:"max_message_size"`
-	ReflectionEnabled bool                 `yaml:"reflection_enabled_dev_only"`
-	LeadershipTransferOnShutdown bool      `yaml:"leadership_transfer_on_shutdown"`
+	NodeID                       string                `yaml:"node_id"`
+	ClusterID                    string                `yaml:"cluster_id"`
+	DataDir                      string                `yaml:"data_dir"`
+	ClientAddress                string                `yaml:"client_address"`
+	AdminAddress                 string                `yaml:"admin_address"`
+	RaftAddress                  string                `yaml:"raft_address"`
+	MetricsAddress               string                `yaml:"metrics_address"`
+	Bootstrap                    BootstrapConfig       `yaml:"bootstrap"`
+	RaftTimeouts                 RaftTimeouts          `yaml:"raft_timeouts"`
+	Snapshot                     SnapshotConfig        `yaml:"snapshot"`
+	ReadConsistency              ReadConsistencyConfig `yaml:"read_consistency"`
+	StorageLimits                StorageLimits         `yaml:"storage_limits"`
+	NamespaceLimits              NamespaceLimits       `yaml:"namespace_limits"`
+	TTL                          TTLConfig             `yaml:"ttl"`
+	Watch                        WatchConfig           `yaml:"watch"`
+	ClientTLS                    TLSConfig             `yaml:"client_tls"`
+	AdminTLS                     TLSConfig             `yaml:"admin_tls"`
+	RaftTLS                      TLSConfig             `yaml:"raft_tls"`
+	Auth                         AuthConfig            `yaml:"auth"`
+	LogLevel                     string                `yaml:"log_level"`
+	ShutdownTimeout              time.Duration         `yaml:"shutdown_timeout"`
+	MaxMessageSize               int                   `yaml:"max_message_size"`
+	ReflectionEnabled            bool                  `yaml:"reflection_enabled_dev_only"`
+	LeadershipTransferOnShutdown bool                  `yaml:"leadership_transfer_on_shutdown"`
 }
 
 func Default() *Config {

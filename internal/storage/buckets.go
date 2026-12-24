@@ -12,6 +12,7 @@ var (
 var (
 	MetaKeyRevision      = []byte("global_revision")
 	MetaKeySchemaVersion = []byte("schema_version")
+	MetaKeyAppliedIndex  = []byte("applied_index")
 )
 
 const KVSchemaVersion uint32 = 1

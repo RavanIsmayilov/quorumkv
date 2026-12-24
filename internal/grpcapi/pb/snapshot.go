@@ -43,9 +43,9 @@ type SnapshotStatusRequest struct {
 }
 
 type SnapshotStatusResponse struct {
-	InProgress     bool          `json:"in_progress"`
-	LastCompleted  *SnapshotInfo `json:"last_completed,omitempty"`
-	Threshold      int64         `json:"threshold"`
-	IntervalSeconds int64        `json:"interval_seconds"`
-	RetentionCount int32         `json:"retention_count"`
+	InProgress      bool          `json:"in_progress"`
+	LastCompleted   *SnapshotInfo `json:"last_completed,omitempty"`
+	Threshold       int64         `json:"threshold"`
+	IntervalSeconds int64         `json:"interval_seconds"`
+	RetentionCount  int32         `json:"retention_count"`
 }

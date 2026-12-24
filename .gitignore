@@ -1,9 +1,11 @@
 /bin/
 /dist/
-quorumkv-server
-quorumkvctl
+/quorumkv-server
+/quorumkvctl
+/quorumkv-console
 
-data/
+/data/
+/examples/*/data/
 *.db
 *.db-shm
 *.db-wal
@@ -24,3 +26,11 @@ bootstrap-token.txt
 .idea/
 .vscode/
 *.swp
+
+/internal/web/dist/*
+!/internal/web/dist/.gitkeep
+/lab-data/
+node_modules/
+test-results/
+playwright-report/
+/frontend/dist/

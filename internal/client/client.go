@@ -3,16 +3,23 @@ package client
 import (
 	"context"
 	"fmt"
+	"sync"
+	"time"
 
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/backoff"
 	"google.golang.org/grpc/credentials"
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/metadata"
 
+	"quorumkv/internal/auth"
 	"quorumkv/internal/grpcapi/pb"
 )
 
-const maxRedirectAttempts = 5
+var reconnect = grpc.ConnectParams{
+	Backoff:           backoff.Config{BaseDelay: 100 * time.Millisecond, Multiplier: 1.6, Jitter: 0.2, MaxDelay: time.Second},
+	MinConnectTimeout: 2 * time.Second,
+}
 
 type Options struct {
 	Addresses []string
@@ -22,6 +29,7 @@ type Options struct {
 
 type Client struct {
 	opts  Options
+	mu    sync.Mutex
 	conns map[string]*grpc.ClientConn
 }
 
@@ -33,6 +41,8 @@ func New(opts Options) (*Client, error) {
 }
 
 func (c *Client) connFor(address string) (*grpc.ClientConn, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
 	if conn, ok := c.conns[address]; ok {
 		return conn, nil
 	}
@@ -40,7 +50,11 @@ func (c *Client) connFor(address string) (*grpc.ClientConn, error) {
 	if creds == nil {
 		creds = insecure.NewCredentials()
 	}
-	conn, err := grpc.NewClient(address, grpc.WithTransportCredentials(creds), grpc.WithDefaultCallOptions(grpc.ForceCodec(pb.Codec{})))
+	conn, err := grpc.NewClient(address,
+		grpc.WithTransportCredentials(creds),
+		grpc.WithDefaultCallOptions(grpc.ForceCodec(pb.Codec{})),
+		grpc.WithConnectParams(reconnect),
+	)
 	if err != nil {
 		return nil, fmt.Errorf("client: dial %s: %w", address, err)
 	}
@@ -48,7 +62,7 @@ func (c *Client) connFor(address string) (*grpc.ClientConn, error) {
 	return conn, nil
 }
 
-func (c *Client) authContext(ctx context.Context) context.Context {
+func (c *Client) Authorize(ctx context.Context) context.Context {
 	if c.opts.Token == "" {
 		return ctx
 	}
@@ -104,4 +118,12 @@ func (c *Client) Auth(address string) (pb.AuthServiceClient, error) {
 
 func (c *Client) Addresses() []string {
 	return c.opts.Addresses
+}
+
+func (c *Client) TokenID() string {
+	tokenID, _, err := auth.ParseTokenValue(c.opts.Token)
+	if err != nil {
+		return ""
+	}
+	return tokenID
 }

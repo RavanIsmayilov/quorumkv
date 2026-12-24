@@ -1,27 +1,29 @@
 package metrics
 
 import (
+	"time"
+
 	"github.com/prometheus/client_golang/prometheus"
 )
 
 type Metrics struct {
-	RaftState             *prometheus.GaugeVec
-	RaftTerm              prometheus.Gauge
-	RaftCommitIndex       prometheus.Gauge
-	RaftAppliedIndex      prometheus.Gauge
-	RaftLeaderChanges     prometheus.Counter
-	ReplicationLag        *prometheus.GaugeVec
-	PeerStatus             *prometheus.GaugeVec
-	OperationCount         *prometheus.CounterVec
-	OperationDuration      *prometheus.HistogramVec
-	FailedOperations       *prometheus.CounterVec
-	KeyCount               *prometheus.GaugeVec
-	StoredBytes            *prometheus.GaugeVec
-	SnapshotCount          prometheus.Counter
-	SnapshotDuration       prometheus.Histogram
-	TTLExpirationsPending  prometheus.Gauge
-	TTLExpirationsComplete prometheus.Counter
-	WatchClients           prometheus.Gauge
+	RaftState               *prometheus.GaugeVec
+	RaftTerm                prometheus.Gauge
+	RaftCommitIndex         prometheus.Gauge
+	RaftAppliedIndex        prometheus.Gauge
+	RaftLeaderChanges       prometheus.Counter
+	ReplicationLag          prometheus.Gauge
+	PeerStatus              *prometheus.GaugeVec
+	OperationCount          *prometheus.CounterVec
+	OperationDuration       *prometheus.HistogramVec
+	FailedOperations        *prometheus.CounterVec
+	KeyCount                *prometheus.GaugeVec
+	StoredBytes             *prometheus.GaugeVec
+	SnapshotCount           prometheus.Counter
+	SnapshotDuration        prometheus.Histogram
+	TTLExpirationsPending   prometheus.Gauge
+	TTLExpirationsComplete  prometheus.Counter
+	WatchClients            prometheus.Gauge
 	SlowConsumerDisconnects prometheus.Counter
 	BoltTxDuration          *prometheus.HistogramVec
 
@@ -46,9 +48,9 @@ func New() *Metrics {
 		RaftLeaderChanges: prometheus.NewCounter(prometheus.CounterOpts{
 			Namespace: "quorumkv", Name: "raft_leader_changes_total", Help: "Number of observed leadership changes.",
 		}),
-		ReplicationLag: prometheus.NewGaugeVec(prometheus.GaugeOpts{
-			Namespace: "quorumkv", Name: "raft_replication_lag", Help: "Replication lag in log entries per peer.",
-		}, []string{"peer_id"}),
+		ReplicationLag: prometheus.NewGauge(prometheus.GaugeOpts{
+			Namespace: "quorumkv", Name: "raft_replication_lag", Help: "Committed log entries that this node has not applied yet.",
+		}),
 		PeerStatus: prometheus.NewGaugeVec(prometheus.GaugeOpts{
 			Namespace: "quorumkv", Name: "raft_peer_reachable", Help: "Whether a peer is reachable (1) or not (0).",
 		}, []string{"peer_id"}),
@@ -140,4 +142,43 @@ func (m *Metrics) IncSlowConsumerDisconnect() {
 
 func (m *Metrics) SetWatchClients(n int) {
 	m.WatchClients.Set(float64(n))
+}
+
+type RaftSnapshot struct {
+	State        int
+	Term         uint64
+	CommitIndex  uint64
+	AppliedIndex uint64
+}
+
+func (m *Metrics) SetRaft(s RaftSnapshot) {
+	m.RaftState.WithLabelValues().Set(float64(s.State))
+	m.RaftTerm.Set(float64(s.Term))
+	m.RaftCommitIndex.Set(float64(s.CommitIndex))
+	m.RaftAppliedIndex.Set(float64(s.AppliedIndex))
+	m.ReplicationLag.Set(float64(s.CommitIndex - min(s.AppliedIndex, s.CommitIndex)))
+}
+
+func (m *Metrics) SetPeers(reachable map[string]bool) {
+	m.PeerStatus.Reset()
+	for id, up := range reachable {
+		value := 0.0
+		if up {
+			value = 1
+		}
+		m.PeerStatus.WithLabelValues(id).Set(value)
+	}
+}
+
+func (m *Metrics) ObserveOperation(operation string, elapsed time.Duration) {
+	m.OperationDuration.WithLabelValues(operation).Observe(elapsed.Seconds())
+}
+
+func (m *Metrics) ObserveTransaction(kind string, elapsed time.Duration) {
+	m.BoltTxDuration.WithLabelValues(kind).Observe(elapsed.Seconds())
+}
+
+func (m *Metrics) ObserveSnapshot(elapsed time.Duration) {
+	m.SnapshotCount.Inc()
+	m.SnapshotDuration.Observe(elapsed.Seconds())
 }

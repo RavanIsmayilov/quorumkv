@@ -27,11 +27,11 @@ type PutResponse struct {
 }
 
 type GetRequest struct {
-	Meta            *RequestMeta    `json:"meta,omitempty"`
-	Namespace       string          `json:"namespace"`
-	Key             []byte          `json:"key"`
-	Consistency     ConsistencyMode `json:"consistency,omitempty"`
-	MaxStalenessMs  uint32          `json:"max_staleness_ms,omitempty"`
+	Meta           *RequestMeta    `json:"meta,omitempty"`
+	Namespace      string          `json:"namespace"`
+	Key            []byte          `json:"key"`
+	Consistency    ConsistencyMode `json:"consistency,omitempty"`
+	MaxStalenessMs uint32          `json:"max_staleness_ms,omitempty"`
 }
 
 type GetResponse struct {

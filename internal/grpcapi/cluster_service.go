@@ -9,6 +9,11 @@ import (
 	"quorumkv/internal/node"
 )
 
+const (
+	defaultLogTail = 20
+	maxLogTail     = 100
+)
+
 type ClusterServer struct {
 	node *node.Node
 }
@@ -55,11 +60,34 @@ func (s *ClusterServer) NodeStatus(ctx context.Context, req *pb.NodeStatusReques
 	state := s.node.Raft().State()
 	return &pb.NodeStatusResponse{
 		NodeID: s.node.Config().NodeID, RaftState: state.String(),
-		AppliedIndex: s.node.FSM().AppliedIndex(), CommitIndex: s.node.Raft().LastIndex(),
+		AppliedIndex: s.node.Raft().AppliedIndex(), CommitIndex: s.node.Raft().CommitIndex(),
+		LastIndex: s.node.Raft().LastIndex(), CurrentTerm: s.node.Raft().CurrentTerm(), Revision: s.node.Revision(),
 		StorageReady: true, ClientServiceReady: true,
 		QuorumAvailable: s.node.Cluster().QuorumAvailable(), LeaderAvailable: s.node.Cluster().LeaderID() != "",
 		LeaderID: s.node.Cluster().LeaderID(),
 	}, nil
+}
+
+func (s *ClusterServer) LogTail(ctx context.Context, req *pb.LogTailRequest) (*pb.LogTailResponse, error) {
+	if _, err := requireIdentity(ctx, auth.PermClusterInspect); err != nil {
+		return nil, err
+	}
+	entries, err := s.node.RaftStore().Tail(logTailLimit(req.Limit))
+	if err != nil {
+		return nil, toStatus(err)
+	}
+	resp := &pb.LogTailResponse{Entries: make([]*pb.LogEntry, 0, len(entries))}
+	for _, entry := range entries {
+		resp.Entries = append(resp.Entries, &pb.LogEntry{Index: entry.Index, Term: entry.Term, Kind: entry.Kind})
+	}
+	return resp, nil
+}
+
+func logTailLimit(requested uint32) uint64 {
+	if requested == 0 {
+		return defaultLogTail
+	}
+	return uint64(min(requested, maxLogTail))
 }
 
 func (s *ClusterServer) AddNode(ctx context.Context, req *pb.AddNodeRequest) (*pb.AddNodeResponse, error) {

@@ -105,14 +105,14 @@ type NamespaceQuota struct {
 }
 
 type TokenPayload struct {
-	TokenID        string   `json:"token_id"`
-	SecretHash     string   `json:"secret_hash"`
-	Enabled        bool     `json:"enabled"`
-	ExpiresUnixNano int64   `json:"expires_unix_nano,omitempty"`
-	Namespaces     []string `json:"namespaces"`
-	Permissions    []string `json:"permissions"`
-	CreatedUnixNano int64   `json:"created_unix_nano"`
-	RevokedUnixNano int64   `json:"revoked_unix_nano,omitempty"`
+	TokenID         string   `json:"token_id"`
+	SecretHash      string   `json:"secret_hash"`
+	Enabled         bool     `json:"enabled"`
+	ExpiresUnixNano int64    `json:"expires_unix_nano,omitempty"`
+	Namespaces      []string `json:"namespaces"`
+	Permissions     []string `json:"permissions"`
+	CreatedUnixNano int64    `json:"created_unix_nano"`
+	RevokedUnixNano int64    `json:"revoked_unix_nano,omitempty"`
 }
 
 type Command struct {

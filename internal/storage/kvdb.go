@@ -9,9 +9,11 @@ import (
 	bolt "go.etcd.io/bbolt"
 )
 
+const initialMmapSize = 1 << 30
+
 func OpenKVDB(dataDir string) (*bolt.DB, error) {
 	path := filepath.Join(KVDir(dataDir), "state.db")
-	db, err := bolt.Open(path, 0o600, &bolt.Options{Timeout: 2 * time.Second})
+	db, err := bolt.Open(path, 0o600, &bolt.Options{Timeout: 2 * time.Second, InitialMmapSize: initialMmapSize})
 	if err != nil {
 		return nil, fmt.Errorf("storage: open kv db: %w", err)
 	}
@@ -65,4 +67,18 @@ func NextRevision(tx *bolt.Tx) (uint64, error) {
 		return 0, err
 	}
 	return rev, nil
+}
+
+func AppliedIndex(tx *bolt.Tx) uint64 {
+	raw := tx.Bucket(BucketMeta).Get(MetaKeyAppliedIndex)
+	if raw == nil {
+		return 0
+	}
+	return binary.BigEndian.Uint64(raw)
+}
+
+func SetAppliedIndex(tx *bolt.Tx, index uint64) error {
+	buf := make([]byte, 8)
+	binary.BigEndian.PutUint64(buf, index)
+	return tx.Bucket(BucketMeta).Put(MetaKeyAppliedIndex, buf)
 }

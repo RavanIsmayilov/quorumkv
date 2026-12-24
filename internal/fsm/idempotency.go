@@ -7,6 +7,7 @@ import (
 	bolt "go.etcd.io/bbolt"
 
 	"quorumkv/internal/command"
+	"quorumkv/internal/common"
 	"quorumkv/internal/storage"
 )
 
@@ -23,6 +24,7 @@ func idempotencyKey(clientIdentity, key string) []byte {
 func requestHash(cmd *command.Command) string {
 	clone := *cmd
 	clone.CommandID = ""
+	clone.RequestID = ""
 	clone.Timestamp = 0
 	data, _ := json.Marshal(clone)
 	return fmt.Sprintf("%x", data)
@@ -41,6 +43,22 @@ func lookupIdempotency(tx *bolt.Tx, cmd *command.Command) (*idempotencyRecord, b
 		return nil, false, fmt.Errorf("fsm: decode idempotency record: %w", err)
 	}
 	return &rec, true, nil
+}
+
+func replayIdempotent(tx *bolt.Tx, cmd *command.Command) (*command.Result, error) {
+	rec, found, err := lookupIdempotency(tx, cmd)
+	if err != nil || !found {
+		return nil, err
+	}
+	if rec.RequestHash != requestHash(cmd) {
+		return nil, common.ErrIdempotencyConflict
+	}
+	var result command.Result
+	if err := decodeResult(rec.Result, &result); err != nil {
+		return nil, err
+	}
+	result.IdempotentReplay = true
+	return &result, nil
 }
 
 func storeIdempotency(tx *bolt.Tx, cmd *command.Command, result any, now int64) error {
