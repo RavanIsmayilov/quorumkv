@@ -9,7 +9,10 @@ import (
 	"quorumkv/internal/grpcapi/pb"
 )
 
-const keysPerPage = 50
+const (
+	keysPerPage      = 50
+	defaultNamespace = "default"
+)
 
 type record struct {
 	Key       string `json:"key"`
@@ -80,6 +83,9 @@ func (a *API) putKey(w http.ResponseWriter, r *http.Request) error {
 	if body.TTLSeconds < 0 {
 		return badRequest("The time to live must not be negative.")
 	}
+	if err := a.mayChange(r.PathValue("namespace"), body.Key); err != nil {
+		return err
+	}
 	meta := client.WriteMeta()
 	resp, err := client.Call(r.Context(), a.kv, (*client.Client).KV, func(ctx context.Context, kv pb.KeyValueServiceClient) (*pb.PutResponse, error) {
 		return kv.Put(ctx, &pb.PutRequest{
@@ -92,10 +98,21 @@ func (a *API) putKey(w http.ResponseWriter, r *http.Request) error {
 	return writeJSON(w, http.StatusOK, map[string]uint64{"revision": resp.Metadata.ModRevision})
 }
 
+func (a *API) mayChange(namespace, key string) error {
+	if a.writer != nil && namespace == defaultNamespace && key == writerKey {
+		return conflict("The test writer counts with this key, so the console does not change it.")
+	}
+	return nil
+}
+
 func (a *API) deleteKey(w http.ResponseWriter, r *http.Request) error {
+	key := r.URL.Query().Get("key")
+	if err := a.mayChange(r.PathValue("namespace"), key); err != nil {
+		return err
+	}
 	meta := client.WriteMeta()
 	resp, err := client.Call(r.Context(), a.kv, (*client.Client).KV, func(ctx context.Context, kv pb.KeyValueServiceClient) (*pb.DeleteResponse, error) {
-		return kv.Delete(ctx, &pb.DeleteRequest{Meta: meta, Namespace: r.PathValue("namespace"), Key: []byte(r.URL.Query().Get("key"))})
+		return kv.Delete(ctx, &pb.DeleteRequest{Meta: meta, Namespace: r.PathValue("namespace"), Key: []byte(key)})
 	})
 	if err != nil {
 		return err

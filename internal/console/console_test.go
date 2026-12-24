@@ -275,6 +275,9 @@ func TestConsoleManagesDataAndTokens(t *testing.T) {
 	if p.send(http.MethodDelete, "/namespaces/shop/keys?key=a%2Fb+c", nil, &deleted); !deleted.Existed {
 		t.Fatal("the key was not deleted")
 	}
+	if code := p.send(http.MethodDelete, "/namespaces/default/keys?key=console:writes", nil, nil); code != http.StatusConflict {
+		t.Fatalf("deleting the key of the test writer answered %d", code)
+	}
 
 	var tokens []struct{ ID string }
 	p.send(http.MethodGet, "/tokens", nil, &tokens)
