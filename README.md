@@ -16,6 +16,27 @@ reinvent that part, plenty of production systems already trust it. Storage
 is [bbolt](https://github.com/etcd-io/bbolt), used both for the Raft log and
 for the key-value state.
 
+## See it survive
+
+![node1 was stopped and another node leads](docs/failover.png)
+
+```
+docker compose up --build
+```
+
+Open http://localhost:8090. The container runs five real `quorumkv-server`
+processes and a web console. **Stop the leader** kills its process with
+SIGKILL. The other nodes vote, and a test writer that never pauses shows that
+no confirmed write went missing.
+
+Without Docker, with Go 1.26 and Node.js 24:
+
+```
+(cd frontend && npm ci && npm run build)
+go build -o bin/ ./cmd/...
+bin/quorumkv-console lab
+```
+
 ## What it does
 
 - Leader election, replicated writes, leader hints for followers to redirect on
@@ -37,6 +58,8 @@ for the key-value state.
 ```
 cmd/quorumkv-server/   server binary: init, bootstrap, start, inspect-storage, verify-storage, version
 cmd/quorumkvctl/       CLI for data ops and cluster administration
+cmd/quorumkv-console/  web console: serve shows a running cluster, lab starts a local one
+frontend/              the console page: React, TypeScript, Tailwind CSS
 api/proto/             Protocol Buffer service/message definitions
 internal/config/       YAML config, env overrides, validation
 internal/node/         node wiring, bootstrap, graceful shutdown
@@ -55,6 +78,9 @@ internal/transport/    TLS for Raft and gRPC
 internal/grpcapi/      gRPC services and interceptors
 internal/client/       leader-aware client used by quorumkvctl
 internal/cli/          the quorumkvctl commands
+internal/console/      polls the nodes, HTTP API and live streams for the page
+internal/lab/          starts, kills and restarts local server processes
+internal/web/          the built page, embedded in the console program
 internal/server/       gRPC and metrics listeners, start and shutdown of a node
 internal/metrics/      Prometheus collectors
 internal/logging/      slog setup
@@ -308,6 +334,48 @@ uncommitted data as a successful write. Process health, storage health,
 cluster availability, leadership, and quorum are all reported as separate
 fields rather than one big boolean that hides what's actually wrong.
 
+## The console
+
+```mermaid
+flowchart LR
+    P[Page] -- HTTP and server-sent events --> C[quorumkv-console]
+    C -- NodeStatus, LogTail every 250 ms --> N1[node1]
+    C --> N2[node2]
+    C --> N3[node3]
+    C -. lab only: kill and start .-> N1
+```
+
+Browsers cannot speak plain gRPC, so `quorumkv-console` stands between the
+page and the nodes. It asks every node for its state and the end of its Raft
+log, works out what changed, and pushes one combined state to the page.
+
+- **Failover time** runs from the moment the leader was killed, or stopped
+  answering, until the console first sees a new leader. It is accurate to about
+  a quarter of a second.
+- **Lost writes** come from a counter. The writer sends one increment at a time
+  with an idempotency key and repeats it until a leader confirms it. If the
+  counter is ever lower than the number of confirmed increments, the page says
+  so in its headline.
+- **Live changes** can come from any node. When that node stops, the console
+  continues on another one from the last revision that it saw.
+
+![Live changes](docs/changes.png)
+
+To show a cluster that already runs, pass its nodes and an admin token. The
+stop buttons and the test writer are off in this mode.
+
+```
+quorumkv-console serve --token-file token.txt \
+  --node node1=127.0.0.1:9101,127.0.0.1:9102 \
+  --node node2=127.0.0.1:9201,127.0.0.1:9202 \
+  --node node3=127.0.0.1:9301,127.0.0.1:9302
+```
+
+The console has no sign-in of its own: whoever opens it acts with its token.
+It therefore listens on 127.0.0.1, refuses unknown host names and refuses
+requests from other sites. Put a proxy with a sign-in in front of it before you
+let anyone else reach it.
+
 ## Auth and TLS
 
 Clients and admins authenticate with bearer tokens — never in a query
@@ -326,9 +394,12 @@ you — see `examples/certs/README.md` for how to make local ones with
 ## Building it
 
 ```
-go build -o bin/quorumkv-server ./cmd/quorumkv-server
-go build -o bin/quorumkvctl ./cmd/quorumkvctl
+(cd frontend && npm ci && npm run build)
+go build -o bin/ ./cmd/...
 ```
+
+The first line builds the console page. Skip it if you only need the server and
+the CLI.
 
 Version info can be baked in at build time:
 
@@ -365,7 +436,11 @@ three-node setup.
 ## Tests
 
 `go test -race ./...` includes tests that run a real three-node cluster: stop
-the leader, restart every node, lose the majority, add and promote a node.
+the leader, restart every node, lose the majority, add and promote a node. The
+console tests do the same with separate server processes over HTTP.
+
+In `frontend`, `npm test` runs the unit tests and `npm run e2e` starts a lab and
+stops its leader from a real browser, on a desktop and a phone screen.
 
 ## CLI
 
