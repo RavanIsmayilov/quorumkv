@@ -1,0 +1,70 @@
+@import "tailwindcss";
+@import "@fontsource-variable/hanken-grotesk";
+@import "@fontsource/dm-mono";
+
+@theme {
+  --font-sans: "Hanken Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "DM Mono", ui-monospace, monospace;
+
+  --color-paper: #fffdfa;
+  --color-sand: #f5f2ee;
+  --color-rule: #e2e1de;
+  --color-pebble: #a9a8a6;
+  --color-slate: #606369;
+  --color-graphite: #3f4348;
+  --color-ink: #101010;
+
+  --color-coal: #2b2b2a;
+  --color-seam: #3b3b3a;
+  --color-fog: #95989f;
+  --color-mist: #babec4;
+
+  --color-signal: #475bff;
+  --color-signal-deep: #3345d6;
+  --color-signal-soft: #adb6ff;
+  --color-alarm: #b3261e;
+  --color-alarm-soft: #ffb4ab;
+
+  --radius-control: 3px;
+  --radius-sheet: 40px;
+
+  --shadow-popup: 0 12px 32px rgb(16 16 16 / 0.16);
+
+  --animate-breathe: breathe 1.6s ease-in-out infinite;
+
+  @keyframes breathe {
+    50% {
+      opacity: 0.45;
+    }
+  }
+}
+
+@layer base {
+  html {
+    scrollbar-color: var(--color-pebble) transparent;
+    scrollbar-width: thin;
+  }
+
+  body {
+    @apply bg-paper font-sans text-[15px] text-ink tabular-nums antialiased;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-signal;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}
