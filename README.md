@@ -20,6 +20,9 @@ for the key-value state.
 
 ![node1 was stopped and another node leads](docs/failover.png)
 
+Try the [live demo](https://quorumkv.vercel.app). It simulates the cluster in
+your browser, so it needs no server. To run the real thing:
+
 ```
 docker compose up --build
 ```
