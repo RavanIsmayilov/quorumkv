@@ -54,6 +54,8 @@ internal/snapshot/     listing, checksum verification, retention
 internal/transport/    TLS for Raft and gRPC
 internal/grpcapi/      gRPC services and interceptors
 internal/client/       leader-aware client used by quorumkvctl
+internal/cli/          the quorumkvctl commands
+internal/server/       gRPC and metrics listeners, start and shutdown of a node
 internal/metrics/      Prometheus collectors
 internal/logging/      slog setup
 internal/common/       shared errors and helpers
@@ -152,6 +154,13 @@ fails to commit on its own. Every time a node becomes leader, it simply
 starts the scan loop fresh; there's nothing from a previous leader's scan
 that needs reconciling, because Raft's term check already ruled that case
 out.
+
+## Replay after a restart
+
+The key-value state lives on disk, and Raft replays its log after a restart.
+Every transaction therefore also stores the index of the log entry it applied,
+and `Apply` skips entries the state already holds. Without that, a restart
+would run every increment a second time.
 
 ## Watch streams
 
@@ -316,11 +325,7 @@ you — see `examples/certs/README.md` for how to make local ones with
 
 ## Building it
 
-`go.mod` pins every dependency version. Run `go mod tidy` once to populate
-`go.sum` before the first build.
-
 ```
-go mod tidy
 go build -o bin/quorumkv-server ./cmd/quorumkv-server
 go build -o bin/quorumkvctl ./cmd/quorumkvctl
 ```
@@ -328,7 +333,7 @@ go build -o bin/quorumkvctl ./cmd/quorumkvctl
 Version info can be baked in at build time:
 
 ```
-go build -ldflags "-X main.buildVersion=1.0.0 -X main.buildCommit=$(git rev-parse --short HEAD) -X main.buildDate=$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+go build -ldflags "-X quorumkv/internal/buildinfo.Version=1.0.0 -X quorumkv/internal/buildinfo.Commit=$(git rev-parse --short HEAD) -X quorumkv/internal/buildinfo.Date=$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
   -o bin/quorumkv-server ./cmd/quorumkv-server
 ```
 
@@ -345,17 +350,22 @@ quorumkv-server --config examples/node1/node1.yaml start &
 quorumkv-server --config examples/node2/node2.yaml start &
 quorumkv-server --config examples/node3/node3.yaml start &
 
-quorumkvctl --admin-servers 127.0.0.1:9102 member add node2 127.0.0.1:9203
-quorumkvctl --admin-servers 127.0.0.1:9102 member add node3 127.0.0.1:9303
-quorumkvctl --admin-servers 127.0.0.1:9102 member promote node2
-quorumkvctl --admin-servers 127.0.0.1:9102 member promote node3
+export QUORUMKV_TOKEN=$(cat examples/node*/data/bootstrap-token.txt)
+quorumkvctl cluster status
+quorumkvctl increment hits
 ```
 
-The bootstrap node writes a one-time admin token to
-`auth.bootstrap_token_file` (see `examples/node1/node1.yaml`) — pass it to
-`quorumkvctl` with `--token-file` or the `QUORUMKV_TOKEN` env var.
+`examples/node1/node1.yaml` lists the other two nodes as bootstrap peers, so
+all three vote from the start. The first leader writes a one-time admin token
+to its `auth.bootstrap_token_file` — pass it to `quorumkvctl` with
+`--token-file` or the `QUORUMKV_TOKEN` env var.
 `examples/client/client.yaml` shows the equivalent flags for this same
 three-node setup.
+
+## Tests
+
+`go test -race ./...` includes tests that run a real three-node cluster: stop
+the leader, restart every node, lose the majority, add and promote a node.
 
 ## CLI
 
@@ -403,7 +413,7 @@ category. Values, full keys, tokens, and TLS private key material never get
 logged.
 
 Prometheus metrics, served on their own address, cover Raft state, term,
-commit/applied index, leader changes, replication lag, peer status,
+commit/applied index, leader changes, entries still to apply, peer status,
 operation counts and durations, failures, per-namespace key count and
 stored bytes, snapshot count and duration, TTL expirations, watch client
 count, slow-consumer disconnects, and bbolt transaction duration. None of

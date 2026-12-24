@@ -12,12 +12,13 @@ import (
 
 type Service struct {
 	raftNode     *raft.Raft
+	peers        *peerTracker
 	mu           sync.Mutex
 	applyTimeout time.Duration
 }
 
 func NewService(raftNode *raft.Raft, applyTimeout time.Duration) *Service {
-	return &Service{raftNode: raftNode, applyTimeout: applyTimeout}
+	return &Service{raftNode: raftNode, peers: newPeerTracker(), applyTimeout: applyTimeout}
 }
 
 func (s *Service) lock() func() {
@@ -88,19 +89,19 @@ func (s *Service) PromoteNode(nodeID string) (uint64, error) {
 	if err != nil {
 		return 0, err
 	}
-	found := false
+	var address raft.ServerAddress
 	for _, srv := range cfg.Servers {
 		if srv.ID == raft.ServerID(nodeID) {
-			found = true
+			address = srv.Address
 			if srv.Suffrage == raft.Voter {
 				return 0, fmt.Errorf("%w: node %s is already a voter", common.ErrInvalidArgument, nodeID)
 			}
 		}
 	}
-	if !found {
+	if address == "" {
 		return 0, fmt.Errorf("%w: node %s not found", common.ErrNotFound, nodeID)
 	}
-	future := s.raftNode.AddVoter(raft.ServerID(nodeID), "", 0, s.applyTimeout)
+	future := s.raftNode.AddVoter(raft.ServerID(nodeID), address, 0, s.applyTimeout)
 	if err := future.Error(); err != nil {
 		return 0, fmt.Errorf("cluster: promote node: %w", err)
 	}
@@ -201,5 +202,5 @@ func (s *Service) TransferLeadership(targetNodeID string) (string, error) {
 	if err := future.Error(); err != nil {
 		return "", fmt.Errorf("cluster: transfer leadership: %w", err)
 	}
-	return string(s.raftNode.Leader()), nil
+	return s.LeaderID(), nil
 }

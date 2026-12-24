@@ -397,11 +397,11 @@ func (s *KVServer) Watch(req *pb.WatchRequest, stream pb.KeyValueService_WatchSe
 	}
 	filter := watch.Filter{Namespace: ns, Key: req.Key, Prefix: req.Prefix, WholeNamespace: req.WholeNamespace}
 	sub, replay, compactedAt, compacted := s.node.WatchRegistry().Subscribe(filter, req.StartRevision)
-	defer sub.Close()
-	if s.node.Metrics() != nil {
-		s.node.Metrics().SetWatchClients(s.node.WatchRegistry().ClientCount())
-		defer s.node.Metrics().SetWatchClients(s.node.WatchRegistry().ClientCount())
-	}
+	s.reportWatchClients()
+	defer func() {
+		sub.Close()
+		s.reportWatchClients()
+	}()
 	if compacted {
 		return stream.Send(&pb.WatchResponse{CompactedRevision: compactedAt})
 	}
@@ -422,6 +422,12 @@ func (s *KVServer) Watch(req *pb.WatchRequest, stream pb.KeyValueService_WatchSe
 				return err
 			}
 		}
+	}
+}
+
+func (s *KVServer) reportWatchClients() {
+	if m := s.node.Metrics(); m != nil {
+		m.SetWatchClients(s.node.WatchRegistry().ClientCount())
 	}
 }
 

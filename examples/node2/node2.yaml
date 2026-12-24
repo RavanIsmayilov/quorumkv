@@ -54,7 +54,7 @@ watch:
 auth:
   enabled: true
   bootstrap_token_file: ./examples/node2/data/bootstrap-token.txt
-  token_ttl_default: 0
+  token_ttl_default: 0s
 
 client_tls:
   enabled: false

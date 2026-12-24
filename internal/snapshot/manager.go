@@ -119,7 +119,11 @@ func (m *Manager) List() ([]*Info, error) {
 	for _, rm := range raftMetas {
 		data, err := os.ReadFile(m.sidecarPath(rm.ID))
 		if err != nil {
-			out = append(out, &Info{ID: rm.ID, LastIndex: rm.Index, LastTerm: rm.Term})
+			info, err := m.IndexAfterCreate(rm.ID)
+			if err != nil {
+				return nil, err
+			}
+			out = append(out, info)
 			continue
 		}
 		var info Info

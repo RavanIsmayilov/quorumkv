@@ -86,6 +86,8 @@ func splitPeer(peer string) (id, addr string, ok bool) {
 }
 
 func (n *Node) Shutdown(transferLeadershipFirst bool) error {
+	n.raftNode.DeregisterObserver(n.leaderObserver)
+	n.stop()
 	n.ttlScheduler.Stop()
 	n.idempotencyCleanup.Stop()
 	n.watchRegistry.CloseAll()

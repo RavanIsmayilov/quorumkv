@@ -55,7 +55,8 @@ func (s *ClusterServer) NodeStatus(ctx context.Context, req *pb.NodeStatusReques
 	state := s.node.Raft().State()
 	return &pb.NodeStatusResponse{
 		NodeID: s.node.Config().NodeID, RaftState: state.String(),
-		AppliedIndex: s.node.FSM().AppliedIndex(), CommitIndex: s.node.Raft().LastIndex(),
+		AppliedIndex: s.node.Raft().AppliedIndex(), CommitIndex: s.node.Raft().CommitIndex(),
+		LastIndex: s.node.Raft().LastIndex(), CurrentTerm: s.node.Raft().CurrentTerm(), Revision: s.node.Revision(),
 		StorageReady: true, ClientServiceReady: true,
 		QuorumAvailable: s.node.Cluster().QuorumAvailable(), LeaderAvailable: s.node.Cluster().LeaderID() != "",
 		LeaderID: s.node.Cluster().LeaderID(),

@@ -1,7 +1,8 @@
 /bin/
 /dist/
-quorumkv-server
-quorumkvctl
+/quorumkv-server
+/quorumkvctl
+/quorumkv-console
 
 data/
 *.db

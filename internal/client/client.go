@@ -3,6 +3,7 @@ package client
 import (
 	"context"
 	"fmt"
+	"sync"
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials"
@@ -12,8 +13,6 @@ import (
 	"quorumkv/internal/grpcapi/pb"
 )
 
-const maxRedirectAttempts = 5
-
 type Options struct {
 	Addresses []string
 	Token     string
@@ -22,6 +21,7 @@ type Options struct {
 
 type Client struct {
 	opts  Options
+	mu    sync.Mutex
 	conns map[string]*grpc.ClientConn
 }
 
@@ -33,6 +33,8 @@ func New(opts Options) (*Client, error) {
 }
 
 func (c *Client) connFor(address string) (*grpc.ClientConn, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
 	if conn, ok := c.conns[address]; ok {
 		return conn, nil
 	}
@@ -48,7 +50,7 @@ func (c *Client) connFor(address string) (*grpc.ClientConn, error) {
 	return conn, nil
 }
 
-func (c *Client) authContext(ctx context.Context) context.Context {
+func (c *Client) Authorize(ctx context.Context) context.Context {
 	if c.opts.Token == "" {
 		return ctx
 	}

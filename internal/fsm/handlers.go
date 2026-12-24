@@ -60,16 +60,16 @@ func (f *FSM) applyPut(tx *bolt.Tx, cmd *command.Command) (*command.Result, erro
 	if !effectiveExistedBefore {
 		keyDelta = 1
 	}
-	if err := namespace.CheckQuota(info, keyDelta, int64(len(cmd.Value))); err != nil {
+	byteDelta := int64(len(cmd.Value))
+	if effectiveExistedBefore {
+		byteDelta -= int64(len(existingBefore.Value))
+	}
+	if err := namespace.CheckQuota(info, keyDelta, byteDelta); err != nil {
 		return nil, err
 	}
 	rec, prev, err := kv.Put(tx, ns, cmd.Key, cmd.Value, cmd.ContentType, cmd.TTLSeconds, cmd.Timestamp)
 	if err != nil {
 		return nil, err
-	}
-	byteDelta := int64(len(cmd.Value))
-	if prev != nil {
-		byteDelta -= int64(len(prev.Value))
 	}
 	if _, err := namespace.ApplyDelta(tx, ns, keyDelta, byteDelta); err != nil {
 		return nil, err
@@ -264,14 +264,14 @@ func (f *FSM) applyCAD(tx *bolt.Tx, cmd *command.Command) (*command.Result, erro
 	if !ok || !effectiveExists {
 		return &command.Result{CasSucceeded: false, Metadata: toMeta(existing, effectiveExists)}, nil
 	}
-	_, prev, _, err := kv.Delete(tx, ns, cmd.Key)
+	tomb, prev, _, err := kv.Delete(tx, ns, cmd.Key)
 	if err != nil {
 		return nil, err
 	}
 	if _, err := namespace.ApplyDelta(tx, ns, -1, -int64(len(prev.Value))); err != nil {
 		return nil, err
 	}
-	return &command.Result{CasSucceeded: true, Previous: toMeta(prev, true), PreviousValue: prev.Value}, nil
+	return &command.Result{CasSucceeded: true, Metadata: toMeta(tomb, false), Previous: toMeta(prev, true), PreviousValue: prev.Value}, nil
 }
 
 func (f *FSM) applyIncrement(tx *bolt.Tx, cmd *command.Command) (*command.Result, error) {
@@ -369,7 +369,7 @@ func (f *FSM) applyExpireDelete(tx *bolt.Tx, cmd *command.Command) (*command.Res
 			return nil, err
 		}
 	}
-	return &command.Result{Results: results}, nil
+	return &command.Result{Results: results, TransactionRevision: storage.CurrentRevision(tx)}, nil
 }
 
 func (f *FSM) applyCreateNamespace(tx *bolt.Tx, cmd *command.Command) (*command.Result, error) {

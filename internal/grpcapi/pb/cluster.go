@@ -4,9 +4,6 @@ type PeerInfo struct {
 	NodeID      string `json:"node_id"`
 	RaftAddress string `json:"raft_address"`
 	Voter       bool   `json:"voter"`
-	RaftState   string `json:"raft_state,omitempty"`
-	NextIndex   uint64 `json:"next_index,omitempty"`
-	MatchIndex  uint64 `json:"match_index,omitempty"`
 	Reachable   bool   `json:"reachable"`
 }
 
@@ -32,7 +29,10 @@ type NodeStatusRequest struct {
 type NodeStatusResponse struct {
 	NodeID             string `json:"node_id"`
 	RaftState          string `json:"raft_state"`
+	CurrentTerm        uint64 `json:"current_term"`
+	Revision           uint64 `json:"revision"`
 	AppliedIndex       uint64 `json:"applied_index"`
+	LastIndex          uint64 `json:"last_index"`
 	CommitIndex        uint64 `json:"commit_index"`
 	StorageReady       bool   `json:"storage_ready"`
 	ClientServiceReady bool   `json:"client_service_ready"`

@@ -4,50 +4,65 @@ import (
 	"context"
 	"fmt"
 	"strings"
+	"time"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
 
+const (
+	maxRetryRounds = 15
+	attemptTimeout = 6 * time.Second
+	roundPause     = 500 * time.Millisecond
+)
+
 func IsRetryable(err error) bool {
-	if err == nil {
-		return false
-	}
 	st, ok := status.FromError(err)
-	if !ok {
+	if err == nil || !ok {
 		return false
 	}
 	switch st.Code() {
 	case codes.Unavailable:
 		return true
 	case codes.FailedPrecondition:
-		msg := strings.ToLower(st.Message())
-		return strings.Contains(msg, "not leader") || strings.Contains(msg, "no leader")
+		message := strings.ToLower(st.Message())
+		return strings.Contains(message, "not leader") || strings.Contains(message, "no leader")
 	default:
 		return false
 	}
 }
 
-func (c *Client) WithLeaderRetry(ctx context.Context, fn func(ctx context.Context, address string) error) error {
-	addresses := c.opts.Addresses
-	if len(addresses) == 0 {
-		return fmt.Errorf("client: no server addresses configured")
-	}
-	attempts := len(addresses)
-	if attempts > maxRedirectAttempts {
-		attempts = maxRedirectAttempts
-	}
+func (c *Client) WithLeaderRetry(ctx context.Context, call func(ctx context.Context, address string) error) error {
 	var lastErr error
-	for i := 0; i < attempts; i++ {
-		address := addresses[i%len(addresses)]
-		err := fn(c.authContext(ctx), address)
-		if err == nil {
-			return nil
+	for round := range maxRetryRounds {
+		if round > 0 && !pause(ctx, roundPause) {
+			break
 		}
-		lastErr = err
-		if !IsRetryable(err) {
-			return err
+		for _, address := range c.opts.Addresses {
+			lastErr = c.attempt(ctx, address, call)
+			if lastErr == nil || !(IsRetryable(lastErr) || attemptTimedOut(ctx, lastErr)) {
+				return lastErr
+			}
 		}
 	}
-	return fmt.Errorf("client: exhausted %d leader-redirect attempts: %w", attempts, lastErr)
+	return fmt.Errorf("no leader answered on %s: %w", strings.Join(c.opts.Addresses, ", "), lastErr)
+}
+
+func (c *Client) attempt(ctx context.Context, address string, call func(ctx context.Context, address string) error) error {
+	ctx, cancel := context.WithTimeout(c.Authorize(ctx), attemptTimeout)
+	defer cancel()
+	return call(ctx, address)
+}
+
+func attemptTimedOut(ctx context.Context, err error) bool {
+	return ctx.Err() == nil && status.Code(err) == codes.DeadlineExceeded
+}
+
+func pause(ctx context.Context, duration time.Duration) bool {
+	select {
+	case <-ctx.Done():
+		return false
+	case <-time.After(duration):
+		return true
+	}
 }

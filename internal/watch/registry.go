@@ -119,7 +119,7 @@ func (r *Registry) Subscribe(filter Filter, startRevision uint64) (*Subscription
 		compacted = true
 	}
 	var replay []Event
-	if !compacted {
+	if startRevision > 0 && !compacted {
 		for _, e := range r.history {
 			if e.Revision > startRevision && filter.matches(e) {
 				replay = append(replay, e)

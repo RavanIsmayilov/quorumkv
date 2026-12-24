@@ -17,6 +17,9 @@ func (n *Node) maybeBootstrapAdminToken() {
 	if _, err := os.Stat(n.cfg.Auth.BootstrapTokenFile); err == nil {
 		return
 	}
+	if err := n.raftNode.Barrier(n.cfg.RaftTimeouts.ApplyTimeout).Error(); err != nil {
+		return
+	}
 	var empty bool
 	_ = n.db.View(func(tx *bolt.Tx) error {
 		tokens, err := auth.List(tx)
