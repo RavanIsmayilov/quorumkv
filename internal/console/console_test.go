@@ -316,3 +316,18 @@ func TestConsoleRefusesForeignPages(t *testing.T) {
 		}
 	}
 }
+
+func TestConsoleStopsWithAnUnusedConnection(t *testing.T) {
+	var unused net.Conn
+	t.Run("open and stop", func(t *testing.T) {
+		p := openPage(t)
+		connection, err := net.Dial("tcp", strings.TrimPrefix(p.url, "http://"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		unused = connection
+	})
+	if unused != nil {
+		unused.Close()
+	}
+}

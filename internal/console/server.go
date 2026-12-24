@@ -15,7 +15,7 @@ import (
 	"quorumkv/internal/web"
 )
 
-const shutdownTimeout = 5 * time.Second
+const shutdownTimeout = 3 * time.Second
 
 type Options struct {
 	Listen       string
@@ -54,12 +54,20 @@ func Run(ctx context.Context, opts Options) error {
 	})
 	group.Go(func() error {
 		<-ctx.Done()
-		shutdown, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
-		defer cancel()
-		return server.Shutdown(shutdown)
+		return stop(server)
 	})
 	opts.Logger.Info("console started", "url", "http://"+listener.Addr().String())
 	return group.Wait()
+}
+
+func stop(server *http.Server) error {
+	ctx, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
+	defer cancel()
+	err := server.Shutdown(ctx)
+	if errors.Is(err, context.DeadlineExceeded) {
+		return server.Close()
+	}
+	return err
 }
 
 func newHandler(ctx context.Context, opts Options, monitor *Monitor) http.Handler {
